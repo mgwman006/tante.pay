@@ -6,5 +6,6 @@ public enum PaymentProvider {
   TIGOPESA,
   AIRTEL_MONEY,
   CARD,
-  MANUAL
+  MANUAL,
+  AZAM_PAY
 }
