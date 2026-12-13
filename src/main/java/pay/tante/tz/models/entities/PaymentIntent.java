@@ -22,6 +22,7 @@ public class PaymentIntent extends BaseEntity {
   @Column(nullable = false)
   Long userAccountId;
 
+  @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 100)
   TanteService service;
 
@@ -41,6 +42,7 @@ public class PaymentIntent extends BaseEntity {
   private String paymentLink;
 
   @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
   PaymentIntentStatus status = PaymentIntentStatus.PENDING;
 
   @Column(nullable = false)
