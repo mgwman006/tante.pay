@@ -1,12 +1,12 @@
 package pay.tante.tz.models.dtos.providers.azampay;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
 
 public record AzamPayTokenResponse(
-  JsonNode data,
+  AzamPayTokenData data,
   String message,
   boolean success,
+  Integer messageCode,
   Integer statusCode
 ) {
 }
