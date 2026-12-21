@@ -10,6 +10,4 @@ import java.util.Optional;
 @Repository
 public interface VirtualAccountEntryRepository extends JpaRepository<VirtualAccountEntry, Long> {
   List<VirtualAccountEntry> findByVirtualAccountIdOrderByEntryDateDesc(Long virtualAccountId);
-
-  Optional<VirtualAccountEntry> findByReference(String reference);
 }
