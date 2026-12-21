@@ -40,10 +40,10 @@ class ConfigurationProfilesTests {
 		try (ConfigurableApplicationContext context = run(
 				"--spring.profiles.active=dev",
 				"--DB_URL=jdbc:mysql://example/dev",
-				"--TANTE_PAY_URL=https://dev.example")) {
+				"--TANTE_PAY_UI_BASE_URL=https://dev.example")) {
 			assertThat(context.getEnvironment().getProperty("spring.datasource.url"))
 					.isEqualTo("jdbc:mysql://example/dev");
-			assertThat(context.getEnvironment().getProperty("tante.pay.url"))
+			assertThat(context.getEnvironment().getProperty("tante.pay.ui.base.url"))
 					.isEqualTo("https://dev.example");
 		}
 	}
@@ -58,7 +58,9 @@ class ConfigurationProfilesTests {
 				    password: production-password
 				tante:
 				  pay:
-				    url: https://production.example
+				    ui:
+				      base:
+				        url: https://production.example
 				""");
 
 		try (ConfigurableApplicationContext context = run(
@@ -70,10 +72,11 @@ class ConfigurationProfilesTests {
 					.isEqualTo("production-user");
 			assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
 					.isEqualTo("production-password");
-			assertThat(context.getEnvironment().getProperty("tante.pay.url"))
+			assertThat(context.getEnvironment().getActiveProfiles()).containsExactly("prod");
+			assertThat(context.getEnvironment().getProperty("tante.pay.ui.base.url"))
 					.isEqualTo("https://production.example");
-			assertThat(context.getEnvironment().getProperty("payment.provider.tigo_pesa.url"))
-					.isEqualTo("https://tigo-pesa.example.invalid");
+			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.base.url"))
+					.isEqualTo("https://sandbox.azampay.co.tz");
 		}
 	}
 
@@ -82,22 +85,27 @@ class ConfigurationProfilesTests {
 		try (ConfigurableApplicationContext context = run(
 				"--spring.config.location=classpath:/",
 				"--ENVIRONMENT=prod",
+				"--DB_URL=jdbc:mysql://production.example/tante_pay",
 				"--DB_USERNAME=test-user",
 				"--DB_PASSWORD=test-password",
-				"--TIGO_PESA_USERNAME=provider-user",
-				"--TIGO_PESA_PASSWORD=provider-password")) {
+				"--TANTE_PAY_UI_BASE_URL=https://production.example",
+				"--AZAM_PAY_ACCESS_KEY=test-api-key",
+				"--AZAM_PAY_CLIENT_ID=test-client-id",
+				"--AZAM_PAY_CLIENT_SECRET=test-client-secret")) {
 			assertThat(context.getEnvironment().getProperty("spring.datasource.url"))
-					.isEqualTo("jdbc:mysql://database.example.invalid:3306/tante_pay");
+					.isEqualTo("jdbc:mysql://production.example/tante_pay");
 			assertThat(context.getEnvironment().getProperty("spring.datasource.username"))
 					.isEqualTo("test-user");
 			assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
 					.isEqualTo("test-password");
-			assertThat(context.getEnvironment().getProperty("tante.pay.url"))
-					.isEqualTo("https://tante-pay.example.invalid");
-			assertThat(context.getEnvironment().getProperty("payment.provider.tigo_pesa.username"))
-					.isEqualTo("provider-user");
-			assertThat(context.getEnvironment().getProperty("payment.provider.tigo_pesa.password"))
-					.isEqualTo("provider-password");
+			assertThat(context.getEnvironment().getProperty("tante.pay.ui.base.url"))
+					.isEqualTo("https://production.example");
+			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.key"))
+					.isEqualTo("test-api-key");
+			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.client.id"))
+					.isEqualTo("test-client-id");
+			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.client.secret"))
+					.isEqualTo("test-client-secret");
 		}
 	}
 

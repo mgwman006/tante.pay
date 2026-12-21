@@ -9,7 +9,11 @@ import org.springframework.test.context.ActiveProfiles;
 	"spring.datasource.username=sa",
 	"spring.datasource.password=",
 	"spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-	"spring.jpa.hibernate.ddl-auto=create-drop"
+	"spring.jpa.hibernate.ddl-auto=create-drop",
+	"tante.pay.url=http://localhost:4179",
+	"payment.provider.azampay.api.key=test-api-key",
+	"payment.provider.azampay.api.client.id=test-client-id",
+	"payment.provider.azampay.api.client.secret=test-client-secret"
 })
 @ActiveProfiles("dev")
 class ApplicationTests {
