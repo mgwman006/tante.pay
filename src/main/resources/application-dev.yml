@@ -12,7 +12,7 @@ tante:
   pay:
     ui:
       base:
-        url: "${TANTE_PAY_UI_BASE_URL:http://localhost:4179}"
+        url: http://localhost:4179
 
 payment:
   provider:

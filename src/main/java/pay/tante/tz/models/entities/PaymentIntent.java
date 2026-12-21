@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import pay.tante.tz.enums.Currency;
 import pay.tante.tz.enums.PaymentIntentStatus;
 import pay.tante.tz.enums.TanteService;
 import java.math.BigDecimal;
@@ -32,8 +33,9 @@ public class PaymentIntent extends BaseEntity {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;
 
-  @Column(nullable = false, length = 3)
-  private String currency = "TZS";
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 5)
+  private Currency currency = Currency.TZS;
 
   @Column(nullable = false)
   private String callbackUrl;

@@ -1,5 +1,6 @@
 package pay.tante.tz.models.dtos.responses;
 
+import pay.tante.tz.enums.Currency;
 import pay.tante.tz.enums.PaymentIntentStatus;
 import pay.tante.tz.enums.TanteService;
 
@@ -12,7 +13,7 @@ public record PaymentIntentDetailsDTO(
   TanteService service,
   String serviceReferenceNumber,
   BigDecimal amount,
-  String currency,
+  Currency currency,
   String callbackUrl,
   String paymentLink,
   PaymentIntentStatus status,

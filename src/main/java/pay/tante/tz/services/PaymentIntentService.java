@@ -29,23 +29,22 @@ public class PaymentIntentService {
    * Constants
    */
   private static final Logger LOGGER = LoggerFactory.getLogger(PaymentIntentService.class);
-  private static final int DEFAULT_EXPIRY_MINUTES = 15;
 
   /**
    * Variables
    */
   private final PaymentIntentRepository paymentIntentRepository;
   private final VirtualAccountService virtualAccountService;
-  private final String tantePayUrl;
+  private final String tantePayUiBaseUrl;
 
   public PaymentIntentService(
-    @Value("${tante.pay.url}")
-    String tantePayUrl,
+    @Value("${tante.pay.ui.base.url}")
+    String tantePayUiBaseUrl,
     PaymentIntentRepository paymentIntentRepository,
     VirtualAccountService virtualAccountService
   )
   {
-    this.tantePayUrl = tantePayUrl;
+    this.tantePayUiBaseUrl = tantePayUiBaseUrl;
     this.paymentIntentRepository = paymentIntentRepository;
     this.virtualAccountService = virtualAccountService;
   }
@@ -70,8 +69,9 @@ public class PaymentIntentService {
     intent.setCurrency(request.currency());
     intent.setCallbackUrl(request.callbackUrl());
     intent.setPaymentLink(generatePaymentLink(request.serviceReferenceNumber()));
+    intent.setStatus(PaymentIntentStatus.PENDING);
     intent.setCreatedAt(LocalDateTime.now(ZoneId.of("UTC")));
-    intent.setExpiresAt(intent.getCreatedAt().plusMinutes(DEFAULT_EXPIRY_MINUTES));
+    intent.setExpiresAt(intent.getCreatedAt().plusMinutes(request.expiryMinutes()));
     intent = paymentIntentRepository.save(intent);
     return toDetails(intent);
   }
@@ -154,6 +154,6 @@ public class PaymentIntentService {
 
   private String generatePaymentLink(String serviceReferenceNumber)
   {
-    return tantePayUrl + "/"+  serviceReferenceNumber+"/checkout";
+    return tantePayUiBaseUrl + "/"+  serviceReferenceNumber+"/checkout";
   }
 }
