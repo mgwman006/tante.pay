@@ -27,6 +27,9 @@ import java.time.LocalDateTime;
 public class PaymentTransaction extends BaseEntity {
 
   @Column(nullable = false)
+  private String accountNumber;
+
+  @Column(nullable = false)
   private PaymentTransactionChannel channel;
 
   @Enumerated(EnumType.STRING)

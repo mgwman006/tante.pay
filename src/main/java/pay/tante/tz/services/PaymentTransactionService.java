@@ -1,0 +1,213 @@
+package pay.tante.tz.services;
+
+import jakarta.transaction.Transactional;
+import lombok.AllArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import pay.tante.tz.enums.PaymentIntentStatus;
+import pay.tante.tz.enums.PaymentTransactionChannel;
+import pay.tante.tz.enums.PaymentTransactionStatus;
+import pay.tante.tz.exceptions.ResourceNotFoundException;
+import pay.tante.tz.exceptions.TantePayException;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
+import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
+import pay.tante.tz.models.entities.PaymentIntent;
+import pay.tante.tz.models.entities.PaymentTransaction;
+import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
+import pay.tante.tz.repositories.PaymentIntentRepository;
+import pay.tante.tz.repositories.PaymentTransactionRepository;
+import pay.tante.tz.utilities.Utility;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
+@Service
+@AllArgsConstructor
+public class PaymentTransactionService
+{
+  private static final Logger LOGGER = LoggerFactory.getLogger(PaymentTransactionService.class);
+  
+  private final PaymentTransactionRepository paymentTransactionRepository;
+  private final PaymentIntentRepository paymentIntentRepository;
+  private final AzamPayCheckoutClient azamPayCheckoutClient;
+
+  /**
+   * Initiate payment by validating intent and creating transaction record for async processing
+   * @param paymentDTO The payment initiation request (intentId, accountNumber, provider)
+   * @return Created payment transaction record
+   * @throws TantePayException if validation fails
+   * @throws ResourceNotFoundException if intent not found
+   */
+  @Transactional
+  public PaymentTransaction initiatePayment(InitiatePaymentDTO paymentDTO)
+  {
+    // Fetch the payment intent
+    PaymentIntent intent = paymentIntentRepository.findById(paymentDTO.intentId())
+      .orElseThrow(() -> new ResourceNotFoundException(
+        "Payment intent with ID " + paymentDTO.intentId() + " not found"
+      ));
+    
+    // Validation 1: Check if intent has already been paid
+    validateIntentNotPaid(intent);
+    
+    // Validation 2: Check if intent has expired
+    validateIntentNotExpired(intent);
+    
+    // Validation 3: Check for duplicate payments using serviceReferenceNumber
+    validateNoDuplicatePayment(intent);
+    
+    // Create transaction record with PENDING status for async processing
+    PaymentTransaction transaction = new PaymentTransaction();
+    transaction.setChannel(PaymentTransactionChannel.PAYMENT_GATEWAY);
+    transaction.setProvider(paymentDTO.provider());
+    transaction.setAmount(intent.getAmount());
+    transaction.setCurrency(intent.getCurrency());
+    transaction.setStatus(PaymentTransactionStatus.PENDING);
+    transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    transaction.setAccountNumber(paymentDTO.accountNumber());
+    transaction.setExternalTransactionId(intent.getServiceReferenceNumber());
+    
+    // Add transaction to intent
+    intent.addPaymentTransaction(transaction);
+    
+    // Save and return transaction
+    PaymentTransaction savedTransaction = paymentTransactionRepository.save(transaction);
+    
+    LOGGER.info(
+      "Payment initiated for intent {} with transaction {} using provider {}",
+      intent.getId(),
+      savedTransaction.getId(),
+      paymentDTO.provider()
+    );
+    
+    return savedTransaction;
+  }
+
+  @Scheduled(fixedDelayString = "${payment.transaction.processing.interval.in.ms}")
+  @Transactional
+  public void processPendingTransactions()
+  {
+    List<PaymentTransaction> pendingTransactions = paymentTransactionRepository
+      .findByStatus(PaymentTransactionStatus.PENDING);
+
+    for (PaymentTransaction transaction : pendingTransactions)
+    {
+      try
+      {
+        LOGGER.info("Processing pending transaction {}", transaction.getId());
+        processAzamPayCheckout(transaction);
+      }
+      catch (Exception e)
+      {
+        LOGGER.error("Error processing transaction {}", transaction.getId(), e);
+      }
+    }
+  }
+
+  /**
+   * Process payment through AzamPay for transaction record (called by scheduled processor)
+   * @param transaction The payment transaction to process
+   */
+  @Transactional
+  public void processAzamPayCheckout(PaymentTransaction transaction)
+  {
+    PaymentIntent intent = transaction.getPaymentIntent();
+    try
+    {
+      LOGGER.info("Processing AzamPay checkout for transaction {}", transaction.getId());
+      
+      // Create checkout request using accountNumber (external ID) from transaction
+      AzamPayCheckoutRequest checkoutRequest = new AzamPayCheckoutRequest(
+        transaction.getAccountNumber(),
+        transaction.getAmount(),
+        transaction.getCurrency().name(),
+        transaction.getExternalTransactionId(),
+        transaction.getProvider().name(),
+        null
+      );
+      
+      // Send request to AzamPay
+      AzamPayCheckoutResponse response = azamPayCheckoutClient.checkout(checkoutRequest);
+      
+      if (response.success())
+      {
+        transaction.setStatus(PaymentTransactionStatus.PROCESSING);
+        transaction.setMessage(response.message());
+        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+        intent.setStatus(PaymentIntentStatus.SENT);
+        LOGGER.info("AzamPay checkout successful for transaction {}: {}", transaction.getId(), response.transactionId());
+      }
+      else
+      {
+        transaction.setStatus(PaymentTransactionStatus.FAILED);
+        transaction.setFailureReason(response.message());
+        transaction.setMessage(response.message());
+        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+        LOGGER.warn("AzamPay checkout failed for transaction {}: {}", transaction.getId(), response.message());
+      }
+      
+      paymentTransactionRepository.save(transaction);
+    }
+    catch (Exception e)
+    {
+      LOGGER.error("Error processing AzamPay checkout for transaction {}", transaction.getId(), e);
+      
+      transaction.setStatus(PaymentTransactionStatus.FAILED);
+      transaction.setFailureReason(e.getMessage());
+      transaction.setMessage("Error: " + e.getMessage());
+      transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+      
+      paymentTransactionRepository.save(transaction);
+    }
+  }
+
+  /**
+   * Validate that intent has not already been paid
+   * @param intent The payment intent to validate
+   * @throws TantePayException if intent is already paid
+   */
+  private void validateIntentNotPaid(PaymentIntent intent)
+  {
+    if (intent.getStatus() == PaymentIntentStatus.PAID)
+    {
+      throw new TantePayException("Payment intent " + intent.getId() + " has already been paid");
+    }
+  }
+
+  /**
+   * Validate that intent has not expired
+   * @param intent The payment intent to validate
+   * @throws TantePayException if intent is expired
+   */
+  private void validateIntentNotExpired(PaymentIntent intent)
+  {
+    LocalDateTime now = LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE));
+    
+    if (now.isAfter(intent.getExpiresAt()))
+    {
+      throw new TantePayException("Payment intent " + intent.getId() + " has expired");
+    }
+  }
+
+  /**
+   * Validate that no duplicate payment exists for this serviceReferenceNumber
+   * @param intent The payment intent to validate
+   * @throws TantePayException if duplicate payment exists
+   */
+  private void validateNoDuplicatePayment(PaymentIntent intent)
+  {
+    List<PaymentTransaction> existingTransactions = paymentTransactionRepository
+      .findByPaymentIntentAndStatusNot(intent, PaymentTransactionStatus.FAILED);
+    
+    if (!existingTransactions.isEmpty())
+    {
+      throw new TantePayException(
+        "Duplicate payment detected for serviceReferenceNumber: " + intent.getServiceReferenceNumber()
+      );
+    }
+  }
+}
