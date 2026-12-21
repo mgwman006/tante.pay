@@ -15,6 +15,7 @@ import pay.tante.tz.exceptions.TantePayException;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
+import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.PaymentTransaction;
 import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
@@ -25,6 +26,7 @@ import pay.tante.tz.utilities.Utility;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @AllArgsConstructor
@@ -212,8 +214,39 @@ public class PaymentTransactionService
     }
   }
 
-  public Remapper findById(Long transactionId)
+  /**
+   * Get payment transaction by ID
+   * @param transactionId The transaction ID
+   * @return Payment transaction details
+   */
+  public Optional<PaymentTransactionDetailsDTO> getTransactionById(Long transactionId)
   {
-    return null;
+    return paymentTransactionRepository.findById(transactionId)
+      .map(PaymentTransactionDetailsDTO::fromEntity);
+  }
+
+  /**
+   * Get payment transaction by external transaction ID
+   * @param externalTransactionId The external transaction ID (account number)
+   * @return Payment transaction details
+   */
+  public Optional<PaymentTransactionDetailsDTO> getTransactionByExternalId(String externalTransactionId)
+  {
+    return paymentTransactionRepository.findByExternalTransactionId(externalTransactionId)
+      .map(PaymentTransactionDetailsDTO::fromEntity);
+  }
+
+  /**
+   * Get all payment transactions for a payment intent
+   * @param paymentIntentId The payment intent ID
+   * @return List of payment transaction details
+   */
+  public List<PaymentTransactionDetailsDTO> getTransactionsByPaymentIntent(Long paymentIntentId)
+  {
+    return paymentTransactionRepository
+      .findByPaymentIntentIdOrderByInitiatedAtDesc(paymentIntentId)
+      .stream()
+      .map(PaymentTransactionDetailsDTO::fromEntity)
+      .toList();
   }
 }

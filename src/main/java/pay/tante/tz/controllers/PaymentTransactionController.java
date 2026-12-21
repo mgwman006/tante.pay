@@ -5,8 +5,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
+import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentTransaction;
-import pay.tante.tz.repositories.PaymentTransactionRepository;
 import pay.tante.tz.services.PaymentTransactionService;
 
 import java.util.List;
@@ -36,9 +36,9 @@ public class PaymentTransactionController
    * @return Payment transaction details
    */
   @GetMapping("/{transactionId}")
-  public ResponseEntity<PaymentTransaction> getTransaction(@PathVariable Long transactionId)
+  public ResponseEntity<PaymentTransactionDetailsDTO> getTransaction(@PathVariable Long transactionId)
   {
-     paymentTransactionService.findById(transactionId)
+    return paymentTransactionService.getTransactionById(transactionId)
       .map(ResponseEntity::ok)
       .orElseGet(() -> ResponseEntity.notFound().build());
   }
@@ -49,22 +49,22 @@ public class PaymentTransactionController
    * @return Payment transaction details
    */
   @GetMapping("/external/{externalTransactionId}")
-  public ResponseEntity<PaymentTransaction> getTransactionByExternalId(@PathVariable String externalTransactionId)
+  public ResponseEntity<PaymentTransactionDetailsDTO> getTransactionByExternalId(@PathVariable String externalTransactionId)
   {
-    return paymentTransactionService.findByExternalTransactionId(externalTransactionId)
+    return paymentTransactionService.getTransactionByExternalId(externalTransactionId)
       .map(ResponseEntity::ok)
       .orElseGet(() -> ResponseEntity.notFound().build());
   }
 
   /**
-   * Get all payment transactions for a payment intent
+   * Get all payment transactions for payment intent
    * @param paymentIntentId The payment intent ID
    * @return List of payment transactions
    */
   @GetMapping("/intent/{paymentIntentId}")
-  public ResponseEntity<List<PaymentTransaction>> getTransactionsByPaymentIntent(@PathVariable Long paymentIntentId)
+  public ResponseEntity<List<PaymentTransactionDetailsDTO>> getTransactionsByPaymentIntent(@PathVariable Long paymentIntentId)
   {
-    List<PaymentTransaction> transactions = paymentTransactionService.findByPaymentIntentIdOrderByInitiatedAtDesc(paymentIntentId);
+    List<PaymentTransactionDetailsDTO> transactions = paymentTransactionService.getTransactionsByPaymentIntent(paymentIntentId);
     return ResponseEntity.ok(transactions);
   }
 }
