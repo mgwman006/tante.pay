@@ -20,52 +20,55 @@ public class VirtualAccountController {
   private final VirtualAccountService virtualAccountService;
 
   @PostMapping("/{userAccountId}")
-  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> createVirtualAccount(@PathVariable Long userAccountId) {
+  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> createVirtualAccount(@PathVariable Long userAccountId)
+  {
     VirtualAccountDetailsDTO response = virtualAccountService.getOrCreateAccount(userAccountId);
     return ResponseEntity.status(HttpStatus.CREATED)
       .body(ApiResponse.success(response, HttpStatus.CREATED.value()));
   }
 
   @GetMapping("/{userAccountId}")
-  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> getVirtualAccount(@PathVariable Long userAccountId) {
+  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> getVirtualAccount(@PathVariable Long userAccountId)
+  {
     VirtualAccountDetailsDTO response = virtualAccountService.getAccount(userAccountId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @GetMapping("/{userAccountId}/entries")
-  public ResponseEntity<ApiResponse<List<VirtualAccountEntryDetailsDTO>>> getVirtualAccountEntries(@PathVariable Long userId) {
-    List<VirtualAccountEntryDetailsDTO> response = virtualAccountService.getEntries(userId);
+  @GetMapping("/{id}/entries")
+  public ResponseEntity<ApiResponse<List<VirtualAccountEntryDetailsDTO>>> getVirtualAccountEntries(@PathVariable Long id)
+  {
+    List<VirtualAccountEntryDetailsDTO> response = virtualAccountService.getEntries(id);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{userId}/top-up")
+  @PostMapping("/{id}/top-up")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> topUpVirtualAccount(
-    @PathVariable Long userId,
-    @Valid @RequestBody VirtualAccountTransactionDTO request
-  ) {
-    VirtualAccountDetailsDTO response = virtualAccountService.topUp(userId, request);
+    @PathVariable Long id,
+    @Valid @RequestBody VirtualAccountTransactionDTO request)
+  {
+    VirtualAccountDetailsDTO response = virtualAccountService.topUp(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{userId}/debit")
+  @PostMapping("/{id}/debit")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> debitVirtualAccount(
-    @PathVariable Long userId,
-    @Valid @RequestBody VirtualAccountTransactionDTO request
-  ) {
-    VirtualAccountDetailsDTO response = virtualAccountService.debit(userId, request);
+    @PathVariable Long id,
+    @Valid @RequestBody VirtualAccountTransactionDTO request)
+  {
+    VirtualAccountDetailsDTO response = virtualAccountService.debit(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{userId}/credit")
+  @PostMapping("/{id}/credit")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> creditVirtualAccount(
-    @PathVariable Long userId,
-    @Valid @RequestBody VirtualAccountTransactionDTO request
-  ) {
-    VirtualAccountDetailsDTO response = virtualAccountService.credit(userId, request);
+    @PathVariable Long id,
+    @Valid @RequestBody VirtualAccountTransactionDTO request)
+  {
+    VirtualAccountDetailsDTO response = virtualAccountService.credit(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

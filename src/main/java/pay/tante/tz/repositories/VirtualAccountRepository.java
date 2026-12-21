@@ -15,6 +15,6 @@ public interface VirtualAccountRepository extends JpaRepository<VirtualAccount, 
   Optional<VirtualAccount> findByUserAccountId(Long userAccountId);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select va from VirtualAccount va where va.userAccountId = :userAccountId")
-  Optional<VirtualAccount> findByUserAccountIdForUpdate(@Param("userAccountId") Long userAccountId);
+  @Query("select va from VirtualAccount va where va.id = :id")
+  Optional<VirtualAccount> findByIdForUpdate(@Param("id") Long id);
 }

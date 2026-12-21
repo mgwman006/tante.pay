@@ -23,6 +23,11 @@ import java.util.List;
 @Service
 @AllArgsConstructor
 public class VirtualAccountService {
+  /**
+   * Constructor.
+   */
+  private static final String NOT_FOUND = " not found.";
+
   private final VirtualAccountRepository virtualAccountRepository;
   private final VirtualAccountEntryRepository virtualAccountEntryRepository;
 
@@ -50,8 +55,9 @@ public class VirtualAccountService {
     return toAccountDetails(account);
   }
 
-  public List<VirtualAccountEntryDetailsDTO> getEntries(Long userAccountId) {
-    VirtualAccount account = findAccount(userAccountId);
+  public List<VirtualAccountEntryDetailsDTO> getEntries(Long id)
+  {
+    VirtualAccount account = findAccountById(id);
     return virtualAccountEntryRepository.findByVirtualAccountIdOrderByEntryDateDesc(account.getId())
       .stream()
       .map(this::toEntryDetails)
@@ -59,12 +65,13 @@ public class VirtualAccountService {
   }
 
   @Transactional
-  public VirtualAccountDetailsDTO topUp(Long userAccountId, VirtualAccountTransactionDTO request) {
-    return credit(userAccountId, request);
+  public VirtualAccountDetailsDTO topUp(Long id, VirtualAccountTransactionDTO request)
+  {
+    return credit(id, request);
   }
 
   @Transactional
-  public VirtualAccountDetailsDTO debit(Long userAccountId, VirtualAccountTransactionDTO request)
+  public VirtualAccountDetailsDTO debit(Long id, VirtualAccountTransactionDTO request)
   {
     validateAmount(request.amount());
 
@@ -73,40 +80,44 @@ public class VirtualAccountService {
       return toAccountDetails(existingEntry.getVirtualAccount());
     }
 
-    VirtualAccount account = lockAccount(userAccountId);
-    if (!account.isActive()) {
+    VirtualAccount account = lockAccount(id);
+    if (!account.isActive())
+    {
       throw new TantePayException("This virtual account is not active.");
     }
 
-    if (account.getBalance().compareTo(request.amount()) < 0) {
+    if (account.getBalance().compareTo(request.amount()) < 0)
+    {
       throw new InsufficientBalanceException("Insufficient virtual account balance. Please top up before proceeding.");
     }
 
     account.setBalance(account.getBalance().subtract(request.amount()));
     account = virtualAccountRepository.save(account);
-    recordEntry(account, resolveType(request.type(), VirtualAccountEntryType.ADJUSTMENT), request.amount().negate(), request.reference(), request.description());
+    recordEntry(account, resolveType(request.type()), request.amount().negate(), request.reference(), request.description());
     return toAccountDetails(account);
   }
 
   @Transactional
-  public VirtualAccountDetailsDTO credit(Long userAccountId, VirtualAccountTransactionDTO request)
+  public VirtualAccountDetailsDTO credit(Long id, VirtualAccountTransactionDTO request)
   {
     validateAmount(request.amount());
 
     VirtualAccountEntry existingEntry = findExistingEntry(request.reference());
-    if (existingEntry != null) {
+    if (existingEntry != null)
+    {
       return toAccountDetails(existingEntry.getVirtualAccount());
     }
 
-    VirtualAccount account = lockAccount(userAccountId);
+    VirtualAccount account = lockAccount(id);
     account.setBalance(account.getBalance().add(request.amount()));
     account = virtualAccountRepository.save(account);
-    recordEntry(account, resolveType(request.type(), VirtualAccountEntryType.ADJUSTMENT), request.amount(), request.reference(), request.description());
+    recordEntry(account, resolveType(request.type()), request.amount(), request.reference(), request.description());
     return toAccountDetails(account);
   }
 
-  private VirtualAccountEntryType resolveType(VirtualAccountEntryType type, VirtualAccountEntryType fallback) {
-    return type != null ? type : fallback;
+  private VirtualAccountEntryType resolveType(VirtualAccountEntryType type)
+  {
+    return type != null ? type : VirtualAccountEntryType.ADJUSTMENT;
   }
 
   private VirtualAccountEntry findExistingEntry(String reference) {
@@ -118,12 +129,19 @@ public class VirtualAccountService {
 
   private VirtualAccount findAccount(Long userAccountId) {
     return virtualAccountRepository.findByUserAccountId(userAccountId)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user account " + userAccountId + " not found."));
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user account " + userAccountId + NOT_FOUND));
   }
 
-  private VirtualAccount lockAccount(Long userAccountId) {
-    return virtualAccountRepository.findByUserAccountIdForUpdate(userAccountId)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user account " + userAccountId + " not found."));
+  private VirtualAccount findAccountById(Long accountId)
+  {
+    return virtualAccountRepository.findById(accountId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + accountId + NOT_FOUND));
+  }
+
+  private VirtualAccount lockAccount(Long id)
+  {
+    return virtualAccountRepository.findByIdForUpdate(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + id + NOT_FOUND));
   }
 
   private void validateAmount(BigDecimal amount) {
@@ -144,7 +162,8 @@ public class VirtualAccountService {
     virtualAccountEntryRepository.save(entry);
   }
 
-  private VirtualAccountDetailsDTO toAccountDetails(VirtualAccount account) {
+  private VirtualAccountDetailsDTO toAccountDetails(VirtualAccount account)
+  {
     return new VirtualAccountDetailsDTO(
       account.getId(),
       account.getUserAccountId(),
