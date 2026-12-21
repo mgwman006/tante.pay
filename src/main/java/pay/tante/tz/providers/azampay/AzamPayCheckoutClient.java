@@ -15,8 +15,8 @@ public class AzamPayCheckoutClient {
   public AzamPayCheckoutClient(
     AzamPayCheckoutFeignClient client,
     AzamPayProperties properties,
-    AzamPayTokenManager tokenManager
-  ) {
+    AzamPayTokenManager tokenManager)
+  {
     this.client = client;
     this.properties = properties;
     this.tokenManager = tokenManager;
@@ -25,7 +25,6 @@ public class AzamPayCheckoutClient {
   public AzamPayCheckoutResponse checkout(AzamPayCheckoutRequest request)
   {
     String token = tokenManager.getAccessToken();
-
     return client.checkout("Bearer " + token, properties.api().key(), request);
   }
 }

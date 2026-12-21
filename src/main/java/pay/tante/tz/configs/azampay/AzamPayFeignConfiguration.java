@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Bean;
 public class AzamPayFeignConfiguration {
 
   @Bean
-  public Retryer azamPayRetryer() {
+  public Retryer azamPayRetryer()
+  {
     return Retryer.NEVER_RETRY;
   }
 }

@@ -13,14 +13,14 @@ public class AzamPayAuthenticationClient {
 
   public AzamPayAuthenticationClient(
     AzamPayAuthenticationFeignClient authClient,
-    AzamPayProperties properties
-  ) {
+    AzamPayProperties properties)
+  {
     this.authClient = authClient;
     this.properties = properties;
   }
 
-  public AzamPayTokenResponse generateToken() {
-
+  public AzamPayTokenResponse generateToken()
+  {
     AzamPayTokenRequest request = new AzamPayTokenRequest(
       properties.app().name(),
       properties.api().client().id(),
