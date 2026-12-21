@@ -8,16 +8,11 @@ spring:
     properties:
       hibernate:
         dialect: "org.hibernate.dialect.MySQLDialect"
-  
-  # Springdoc / OpenAPI Configuration
-  swagger-ui:
-    path: "/swagger-ui.html"
-    enabled: "true"
-  
+
 springdoc:
   api-docs:
     path: "/v3/api-docs"
   swagger-ui:
     path: "/swagger-ui.html"
-    enabled: "true"
-    operationsSorter: "method"
+    enabled: true
+    operations-sorter: "method"
