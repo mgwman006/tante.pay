@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Server-managed production configuration
+/application-prod.yml
+/config/application-prod.yml

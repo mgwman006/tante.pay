@@ -1,0 +1,36 @@
+server:
+  port: 8085
+spring:
+  datasource:
+    url: "jdbc:mysql://database.example.invalid:3306/tante_pay"
+    username: "${DB_USERNAME}"
+    password: "${DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: "update"
+
+tante:
+  pay:
+    url: "https://tante-pay.example.invalid"
+
+payment:
+  provider:
+    tigo_pesa:
+      url: "https://tigo-pesa.example.invalid"
+      username: "${TIGO_PESA_USERNAME}"
+      password: "${TIGO_PESA_PASSWORD}"
+    airtel_money:
+      url: "https://airtel-money.example.invalid"
+      username: "${AIRTEL_MONEY_USERNAME}"
+      password: "${AIRTEL_MONEY_PASSWORD}"
+    card:
+      url: "https://card-payment.example.invalid"
+      username: "${CARD_PAYMENT_USERNAME}"
+      password: "${CARD_PAYMENT_PASSWORD}"
+    azam_pay:
+      base:
+        url:
+          api: "https://sandbox.azampay.co.tz"
+          auth: "https://authenticator-sandbox.azampay.co.tz"
+      access:
+        key: "${AZAM_PAY_ACCESS_KEY}"
