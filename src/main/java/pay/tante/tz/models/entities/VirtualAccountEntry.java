@@ -21,9 +21,7 @@ public class VirtualAccountEntry extends BaseEntity
   private BigDecimal balanceAfter;
 
   @Column(nullable = false)
-  private String reference;
-
-  private String description;
+  private Long paymentIntentId;
 
   @Column(nullable = false)
   private LocalDateTime entryDate;

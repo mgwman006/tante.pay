@@ -63,12 +63,13 @@ public class VirtualAccountController {
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{id}/credit")
+  @PostMapping("/{id}/credit/{paymentIntentId}")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> creditVirtualAccount(
     @PathVariable Long id,
+    @PathVariable Long paymentIntentId,
     @Valid @RequestBody VirtualAccountTransactionDTO request)
   {
-    VirtualAccountDetailsDTO response = virtualAccountService.credit(id, request);
+    VirtualAccountDetailsDTO response = virtualAccountService.credit(id, paymentIntentId, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

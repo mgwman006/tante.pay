@@ -11,7 +11,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 import pay.tante.tz.enums.PaymentIntentStatus;
-import pay.tante.tz.enums.TanteService;
 import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.models.dtos.requests.CreateGenericPaymentIntentDTO;
@@ -19,7 +18,7 @@ import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.repositories.PaymentIntentRepository;
-
+import pay.tante.tz.utilities.Utility;
 
 
 @Service
@@ -83,14 +82,13 @@ public class PaymentIntentService {
 
     VirtualAccountTransactionDTO transaction = new VirtualAccountTransactionDTO(
       intent.getAmount(),
-      intent.getService() == TanteService.VIEWING_BOOKING ? VirtualAccountEntryType.VIEWING_FEE_PAYMENT : VirtualAccountEntryType.GENERIC_PAYMENT,
-      intent.getServiceReferenceNumber(),
-      "Virtual account payment for " + intent.getService() + " with reference " + intent.getServiceReferenceNumber()
+      intent.getCurrency(),
+      VirtualAccountEntryType.PAYOUT
     );
 
-    virtualAccountService.debit(intent.getUserAccountId(), transaction);
+    virtualAccountService.debit(intent.getUserAccountId(), intent.getId(), transaction);
 
-    intent.setPaidAt(LocalDateTime.now(ZoneId.of("UTC")));
+    intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
 
 
     intent.setStatus(PaymentIntentStatus.PAID);

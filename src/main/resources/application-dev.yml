@@ -18,7 +18,7 @@ payment:
   provider:
     azampay:
       app:
-        name: Tante
+        name: tante
       api:
         key: "${AZAM_PAY_ACCESS_KEY}"
         base:
