@@ -43,22 +43,22 @@ public class VirtualAccountController {
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{id}/top-up")
-  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> topUpVirtualAccount(
+  @PostMapping("/{id}/deposit")
+  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> depositVirtualAccount(
     @PathVariable Long id,
     @Valid @RequestBody VirtualAccountTransactionDTO request)
   {
-    VirtualAccountDetailsDTO response = virtualAccountService.topUp(id, request);
+    VirtualAccountDetailsDTO response = virtualAccountService.deposit(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{id}/debit")
-  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> debitVirtualAccount(
+  @PostMapping("/{id}/withdraw")
+  public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> withdrawVirtualAccount(
     @PathVariable Long id,
     @Valid @RequestBody VirtualAccountTransactionDTO request)
   {
-    VirtualAccountDetailsDTO response = virtualAccountService.debit(id, request);
+    VirtualAccountDetailsDTO response = virtualAccountService.withdraw(id, request);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
