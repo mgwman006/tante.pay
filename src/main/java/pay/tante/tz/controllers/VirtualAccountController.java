@@ -9,6 +9,7 @@ import pay.tante.tz.models.dtos.ApiResponse;
 import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.VirtualAccountDetailsDTO;
 import pay.tante.tz.models.dtos.responses.VirtualAccountEntryDetailsDTO;
+import pay.tante.tz.services.VirtualAccountEntryService;
 import pay.tante.tz.services.VirtualAccountService;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.List;
 @AllArgsConstructor
 public class VirtualAccountController {
   private final VirtualAccountService virtualAccountService;
+  private final VirtualAccountEntryService virtualAccountEntryService;
 
   @PostMapping("/{userAccountId}")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> createVirtualAccount(@PathVariable Long userAccountId)
@@ -38,7 +40,7 @@ public class VirtualAccountController {
   @GetMapping("/{id}/entries")
   public ResponseEntity<ApiResponse<List<VirtualAccountEntryDetailsDTO>>> getVirtualAccountEntries(@PathVariable Long id)
   {
-    List<VirtualAccountEntryDetailsDTO> response = virtualAccountService.getEntries(id);
+    List<VirtualAccountEntryDetailsDTO> response = virtualAccountEntryService.getEntriesByVirtualAccountId(id);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

@@ -12,12 +12,16 @@ import java.time.ZoneId;
 
 import pay.tante.tz.enums.PaymentIntentStatus;
 import pay.tante.tz.enums.VirtualAccountEntryType;
+import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
+import pay.tante.tz.exceptions.TantePayException;
 import pay.tante.tz.models.dtos.requests.CreateGenericPaymentIntentDTO;
 import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
+import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.repositories.PaymentIntentRepository;
+import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
 
 
@@ -28,24 +32,28 @@ public class PaymentIntentService {
    * Constants
    */
   private static final Logger LOGGER = LoggerFactory.getLogger(PaymentIntentService.class);
+  private static final String NOT_FOUND = " not found.";
 
   /**
    * Variables
    */
   private final PaymentIntentRepository paymentIntentRepository;
-  private final VirtualAccountService virtualAccountService;
+  private final VirtualAccountRepository virtualAccountRepository;
+  private final VirtualAccountEntryService virtualAccountEntryService;
   private final String tantePayUiBaseUrl;
 
   public PaymentIntentService(
     @Value("${tante.pay.ui.base.url}")
     String tantePayUiBaseUrl,
     PaymentIntentRepository paymentIntentRepository,
-    VirtualAccountService virtualAccountService
+    VirtualAccountRepository virtualAccountRepository,
+    VirtualAccountEntryService virtualAccountEntryService
   )
   {
     this.tantePayUiBaseUrl = tantePayUiBaseUrl;
     this.paymentIntentRepository = paymentIntentRepository;
-    this.virtualAccountService = virtualAccountService;
+    this.virtualAccountRepository = virtualAccountRepository;
+    this.virtualAccountEntryService = virtualAccountEntryService;
   }
 
   @Transactional
@@ -86,7 +94,7 @@ public class PaymentIntentService {
       VirtualAccountEntryType.PAYOUT
     );
 
-    virtualAccountService.debit(intent.getUserAccountId(), intent.getId(), transaction);
+    debit(intent.getUserAccountId(), intent.getId(), transaction);
 
     intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
 
@@ -96,6 +104,29 @@ public class PaymentIntentService {
 
     notifyCallingService(intent);
     return toDetails(intent);
+  }
+
+  @Transactional
+  public void debit(Long id, Long paymentIntentId, VirtualAccountTransactionDTO request)
+  {
+    Utility.validateAmount(request.amount());
+
+    VirtualAccount account = virtualAccountRepository.findByIdForUpdate(id)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + id + NOT_FOUND));
+
+    if (!account.isActive())
+    {
+      throw new TantePayException("This virtual account is not active.");
+    }
+
+    if (account.getBalance().compareTo(request.amount()) < 0)
+    {
+      throw new InsufficientBalanceException("Insufficient virtual account balance. Please top up before proceeding.");
+    }
+
+    account.setBalance(account.getBalance().subtract(request.amount()));
+    account = virtualAccountRepository.save(account);
+    virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount().negate(), paymentIntentId);
   }
 
   private void notifyCallingService(PaymentIntent intent)
@@ -131,7 +162,7 @@ public class PaymentIntentService {
   public PaymentIntent findIntentByServiceReferenceNumber(String serviceReferenceNumber)
   {
     return paymentIntentRepository.findByServiceReferenceNumber(serviceReferenceNumber)
-      .orElseThrow(() -> new ResourceNotFoundException("Payment intent " + serviceReferenceNumber + " not found."));
+      .orElseThrow(() -> new ResourceNotFoundException("Payment intent " + serviceReferenceNumber + NOT_FOUND));
   }
 
   private PaymentIntentDetailsDTO toDetails(PaymentIntent intent)
