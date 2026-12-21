@@ -11,7 +11,9 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import pay.tante.tz.enums.Currency;
 import pay.tante.tz.enums.PaymentProvider;
+import pay.tante.tz.enums.PaymentTransactionChannel;
 import pay.tante.tz.enums.PaymentTransactionStatus;
 
 import java.math.BigDecimal;
@@ -24,8 +26,8 @@ import java.time.LocalDateTime;
 @Table(name = "payment_transactions")
 public class PaymentTransaction extends BaseEntity {
 
-  @Column(nullable = false, length = 100)
-  private String reference;
+  @Column(nullable = false)
+  private PaymentTransactionChannel channel;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
@@ -34,21 +36,22 @@ public class PaymentTransaction extends BaseEntity {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;
 
-  @Column(nullable = false, length = 3)
-  private String currency;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 5)
+  private Currency currency;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
   private PaymentTransactionStatus status = PaymentTransactionStatus.PENDING;
 
   @Column
-  private String providerTransactionId;
-
-  @Column
-  private Long virtualAccountId;
+  private String externalTransactionId;
 
   @Column(length = 1000)
   private String failureReason;
+
+  @Column(length = 10000)
+  private String message;
 
   @Column(nullable = false)
   private LocalDateTime initiatedAt;

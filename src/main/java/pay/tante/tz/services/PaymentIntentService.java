@@ -77,7 +77,8 @@ public class PaymentIntentService {
   }
 
   @Transactional
-  public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber) {
+  public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
+  {
     PaymentIntent intent = findIntentByServiceReferenceNumber(serviceReferenceNumber);
 
     VirtualAccountTransactionDTO transaction = new VirtualAccountTransactionDTO(
@@ -90,6 +91,8 @@ public class PaymentIntentService {
     virtualAccountService.debit(intent.getUserAccountId(), transaction);
 
     intent.setPaidAt(LocalDateTime.now(ZoneId.of("UTC")));
+
+
     intent.setStatus(PaymentIntentStatus.PAID);
     intent = paymentIntentRepository.save(intent);
 
