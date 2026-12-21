@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>tz.tante</groupId>
-	<artifactId>tante-pay</artifactId>
+	<artifactId>tante.pay</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>tante-pay</name>
+	<name>tante.pay</name>
 	<description>This project is for payment</description>
 	<url/>
 	<licenses>

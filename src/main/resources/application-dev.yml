@@ -10,26 +10,21 @@ spring:
       ddl-auto: "${DDL_AUTO:update}"
 tante:
   pay:
-    url: "${TANTE_PAY_URL:http://localhost:4179}"
+    ui:
+      base:
+        url: "${TANTE_PAY_UI_BASE_URL:http://localhost:4179}"
 
 payment:
   provider:
-    tigo_pesa:
-      url: "${TIGO_PESA_URL:http://localhost:8086}"
-      username: "${TIGO_PESA_USERNAME:tigopesa_user}"
-      password: "${TIGO_PESA_PASSWORD:tigopesa_pass}"
-    airtel_money:
-      url: "${AIRTEL_MONEY_URL:http://localhost:8087}"
-      username: "${AIRTEL_MONEY_USERNAME:airtel_user}"
-      password: "${AIRTEL_MONEY_PASSWORD:airtel_pass}"
-    card:
-      url: "${CARD_PAYMENT_URL:http://localhost:8088}"
-      username: "${CARD_PAYMENT_USERNAME:card_user}"
-      password: "${CARD_PAYMENT_PASSWORD:card_pass}"
-    azam_pay:
-      base:
-        url:
-          api: "${AZAM_PAY_API_URL:https://sandbox.azampay.co.tz}"
-          auth: "${AZAM_PAY_AUTH_URL:https://authenticator-sandbox.azampay.co.tz}"
-      access:
-        key: "${AZAM_PAY_ACCESS_KEY:your_access_key}"
+    azampay:
+      app:
+        name: tante
+      api:
+        key: "${AZAM_PAY_ACCESS_KEY}"
+        base:
+          url: https://sandbox.azampay.co.tz
+        auth:
+          url: https://authenticator-sandbox.azampay.co.tz
+        client:
+          id: "${AZAM_PAY_CLIENT_ID}"
+          secret: "${AZAM_PAY_CLIENT_SECRET}"
