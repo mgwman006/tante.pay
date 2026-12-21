@@ -2,35 +2,29 @@ server:
   port: 8085
 spring:
   datasource:
-    url: "jdbc:mysql://database.example.invalid:3306/tante_pay"
-    username: "${DB_USERNAME}"
-    password: "${DB_PASSWORD}"
+    url: "${DB_URL:jdbc:mysql://localhost:3306/tante_pay}"
+    username: "${DB_USERNAME:root}"
+    password: "${DB_PASSWORD:root}"
   jpa:
     hibernate:
-      ddl-auto: "update"
-
+      ddl-auto: "${DDL_AUTO:update}"
 tante:
   pay:
-    url: "https://tante-pay.example.invalid"
+    ui:
+      base:
+        url: "${TANTE_PAY_UI_BASE_URL:http://localhost:4179}"
 
 payment:
   provider:
-    tigo_pesa:
-      url: "https://tigo-pesa.example.invalid"
-      username: "${TIGO_PESA_USERNAME}"
-      password: "${TIGO_PESA_PASSWORD}"
-    airtel_money:
-      url: "https://airtel-money.example.invalid"
-      username: "${AIRTEL_MONEY_USERNAME}"
-      password: "${AIRTEL_MONEY_PASSWORD}"
-    card:
-      url: "https://card-payment.example.invalid"
-      username: "${CARD_PAYMENT_USERNAME}"
-      password: "${CARD_PAYMENT_PASSWORD}"
-    azam_pay:
-      base:
-        url:
-          api: "https://sandbox.azampay.co.tz"
-          auth: "https://authenticator-sandbox.azampay.co.tz"
-      access:
+    azampay:
+      app:
+        name: tante
+      api:
         key: "${AZAM_PAY_ACCESS_KEY}"
+        base:
+          url: https://sandbox.azampay.co.tz
+        auth:
+          url: https://authenticator-sandbox.azampay.co.tz
+        client:
+          id: "${AZAM_PAY_CLIENT_ID}"
+          secret: "${AZAM_PAY_CLIENT_SECRET}"
