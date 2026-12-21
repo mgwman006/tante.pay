@@ -16,8 +16,8 @@ tante:
 
 payment:
   intent:
-    timer:
-      delay:
+    processing:
+      interval:
         in:
           ms: 60000
   transaction:

@@ -58,7 +58,7 @@ public class PaymentIntentService {
     this.virtualAccountEntryService = virtualAccountEntryService;
   }
 
-  @Scheduled(fixedDelayString = "${payment.processor.timer.delay.in.ms}")
+  @Scheduled(fixedDelayString = "${payment.intent.processing.interval.in.ms}")
   @Transactional
   public void processPendingIntents()
   {
