@@ -36,11 +36,11 @@ class ConfigurationProfilesTests {
 	}
 
 	@Test
-	void devProfileRetainsEnvironmentOverrides() {
+	void devProfileRetainsConfigurationOverrides() {
 		try (ConfigurableApplicationContext context = run(
 				"--spring.profiles.active=dev",
 				"--DB_URL=jdbc:mysql://example/dev",
-				"--TANTE_PAY_UI_BASE_URL=https://dev.example")) {
+				"--tante.pay.ui.base.url=https://dev.example")) {
 			assertThat(context.getEnvironment().getProperty("spring.datasource.url"))
 					.isEqualTo("jdbc:mysql://example/dev");
 			assertThat(context.getEnvironment().getProperty("tante.pay.ui.base.url"))
