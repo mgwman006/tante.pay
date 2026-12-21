@@ -1,5 +1,6 @@
 package pay.tante.tz.services;
 
+import aj.org.objectweb.asm.commons.Remapper;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
@@ -209,5 +210,10 @@ public class PaymentTransactionService
         "Duplicate payment detected for serviceReferenceNumber: " + intent.getServiceReferenceNumber()
       );
     }
+  }
+
+  public Remapper findById(Long transactionId)
+  {
+    return null;
   }
 }
