@@ -1,7 +1,6 @@
 package pay.tante.tz.providers.azampay;
 
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 import pay.tante.tz.configs.azampay.AzamPayProperties;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenResponse;
@@ -9,29 +8,25 @@ import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenResponse;
 @Component
 public class AzamPayAuthenticationClient {
 
-  private final RestClient authClient;
+  private final AzamPayAuthenticationFeignClient authClient;
   private final AzamPayProperties properties;
 
   public AzamPayAuthenticationClient(
-    RestClient azamPayAuthClient,
+    AzamPayAuthenticationFeignClient authClient,
     AzamPayProperties properties
   ) {
-    this.authClient = azamPayAuthClient;
+    this.authClient = authClient;
     this.properties = properties;
   }
 
   public AzamPayTokenResponse generateToken() {
 
     AzamPayTokenRequest request = new AzamPayTokenRequest(
-      properties.appName(),
-      properties.clientId(),
-      properties.clientSecret()
+      properties.app().name(),
+      properties.api().client().id(),
+      properties.api().client().secret()
     );
 
-    return authClient.post()
-      .uri("/AppRegistration/GenerateToken")
-      .body(request)
-      .retrieve()
-      .body(AzamPayTokenResponse.class);
+    return authClient.generateToken(request);
   }
 }
