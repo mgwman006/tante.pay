@@ -132,7 +132,6 @@ public class PaymentIntentService {
     intent.setStatus(PaymentIntentStatus.PAID);
     intent = paymentIntentRepository.save(intent);
 
-    notifyCallingService(intent);
     return toDetails(intent);
   }
 
@@ -181,6 +180,34 @@ public class PaymentIntentService {
     else
     {
       LOGGER.warn("No callback URL provided for payment intent {}", intent.getServiceReferenceNumber());
+    }
+  }
+
+  /**
+   * Scheduled job to notify calling services about paid intents
+   * Searches for paid intents that haven't been notified yet and sends them a notification
+   */
+  @Scheduled(fixedDelayString = "${payment.intent.notification.interval.in.ms:5000}")
+  @Transactional
+  public void notifyPaidIntents()
+  {
+    List<PaymentIntent> unnotifiedPaidIntents = paymentIntentRepository
+      .findByStatusAndIsInitiatorServiceNotified(PaymentIntentStatus.PAID, false);
+
+    for (PaymentIntent intent : unnotifiedPaidIntents)
+    {
+      try
+      {
+        LOGGER.info("Notifying calling service for paid intent {}", intent.getServiceReferenceNumber());
+        notifyCallingService(intent);
+        intent.setInitiatorServiceNotified(true);
+        paymentIntentRepository.save(intent);
+        LOGGER.info("Successfully notified calling service for intent {}", intent.getServiceReferenceNumber());
+      }
+      catch (Exception e)
+      {
+        LOGGER.error("Error notifying calling service for intent {}", intent.getServiceReferenceNumber(), e);
+      }
     }
   }
 

@@ -15,4 +15,9 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, Lo
   Optional<PaymentIntent> findByServiceReferenceNumber(String serviceReferenceNumber);
 
   List<PaymentIntent> findByStatus(PaymentIntentStatus paymentIntentStatus);
+
+  List<PaymentIntent> findByStatusAndIsInitiatorServiceNotified(
+    PaymentIntentStatus paymentIntentStatus,
+    boolean isInitiatorServiceNotified
+  );
 }
