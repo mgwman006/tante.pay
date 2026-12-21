@@ -1,6 +1,5 @@
 package pay.tante.tz.services;
 
-import aj.org.objectweb.asm.commons.Remapper;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
@@ -14,6 +13,7 @@ import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
@@ -32,6 +32,11 @@ import java.util.Optional;
 @AllArgsConstructor
 public class PaymentTransactionService
 {
+  /**
+   * Constants
+   */
+  private static final String SUCCESS = "success";
+  private static final String FAILURE = "failure";
   private static final Logger LOGGER = LoggerFactory.getLogger(PaymentTransactionService.class);
   
   private final PaymentTransactionRepository paymentTransactionRepository;
@@ -74,7 +79,7 @@ public class PaymentTransactionService
     transaction.setAccountNumber(paymentDTO.accountNumber());
     transaction.setExternalTransactionId(intent.getServiceReferenceNumber());
     
-    // Add transaction to intent
+    // Add transaction to payment-intent's list of transactions
     intent.addPaymentTransaction(transaction);
     
     // Save and return transaction
@@ -237,7 +242,7 @@ public class PaymentTransactionService
   }
 
   /**
-   * Get all payment transactions for a payment intent
+   * Get all payment transactions for a payment-intent
    * @param paymentIntentId The payment intent ID
    * @return List of payment transaction details
    */
@@ -248,5 +253,66 @@ public class PaymentTransactionService
       .stream()
       .map(PaymentTransactionDetailsDTO::fromEntity)
       .toList();
+  }
+
+  /**
+   * Handle callback from AzamPay payment provider
+   * Updates transaction status based on a payment outcome
+   * @param callback The callback request from AzamPay
+   */
+  @Transactional
+  public void handleAzamPayCallback(AzamPayCallbackRequest callback)
+  {
+    try
+    {
+      LOGGER.info("Received AzamPay callback for transaction: {}", callback.transid());
+
+      PaymentTransaction transaction = paymentTransactionRepository.findByExternalTransactionId(callback.transid())
+        .orElseThrow(() -> new ResourceNotFoundException("Transaction " + callback.transid() + " not found"));
+
+      PaymentIntent intent = transaction.getPaymentIntent();
+
+      if (SUCCESS.equalsIgnoreCase(callback.transactionstatus()))
+      {
+        LOGGER.info("Payment successful for transaction {}", callback.transid());
+        transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
+        transaction.setMessage("Payment completed: " + callback.message());
+        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+
+        intent.setStatus(PaymentIntentStatus.PAID);
+        intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+
+        paymentTransactionRepository.save(transaction);
+        paymentIntentRepository.save(intent);
+
+        LOGGER.info("Transaction {} marked as SUCCESSFUL", callback.transid());
+      }
+      else if (FAILURE.equalsIgnoreCase(callback.transactionstatus()))
+      {
+        LOGGER.warn("Payment failed for transaction {}: {}", callback.transid(), callback.message());
+        transaction.setStatus(PaymentTransactionStatus.FAILED);
+        transaction.setFailureReason(callback.message());
+        transaction.setMessage("Payment failed: " + callback.message());
+        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+
+        paymentTransactionRepository.save(transaction);
+
+        LOGGER.info("Transaction {} marked as FAILED", callback.transid());
+      }
+      else
+      {
+        LOGGER.warn("Unknown transaction status for transaction {}: {}", callback.transid(), callback.transactionstatus());
+        transaction.setMessage("Unknown status: " + callback.transactionstatus());
+        paymentTransactionRepository.save(transaction);
+      }
+    }
+    catch (NumberFormatException e)
+    {
+      LOGGER.error("Invalid transaction ID format in callback: {}", callback.transid(), e);
+    }
+    catch (Exception e)
+    {
+      LOGGER.error("Error handling AzamPay callback for transaction: {}", callback.transid(), e);
+    }
   }
 }

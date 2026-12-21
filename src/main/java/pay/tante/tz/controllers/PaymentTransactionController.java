@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentTransaction;
@@ -66,5 +67,16 @@ public class PaymentTransactionController
   {
     List<PaymentTransactionDetailsDTO> transactions = paymentTransactionService.getTransactionsByPaymentIntent(paymentIntentId);
     return ResponseEntity.ok(transactions);
+  }
+
+  /**
+   * Handle AzamPay callback for payment confirmation
+   * @param callbackRequest The callback request from AzamPay
+   */
+  @PostMapping("/callback/azampay")
+  public ResponseEntity<Void> handleAzamPayCallback(@RequestBody AzamPayCallbackRequest callbackRequest)
+  {
+    paymentTransactionService.handleAzamPayCallback(callbackRequest);
+    return ResponseEntity.ok().build();
   }
 }
