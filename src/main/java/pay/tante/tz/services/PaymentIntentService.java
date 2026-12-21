@@ -4,11 +4,13 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import pay.tante.tz.enums.PaymentIntentStatus;
 import pay.tante.tz.enums.VirtualAccountEntryType;
@@ -56,6 +58,34 @@ public class PaymentIntentService {
     this.virtualAccountEntryService = virtualAccountEntryService;
   }
 
+  @Scheduled(fixedDelayString = "${payment.processor.timer.delay.in.ms}")
+  @Transactional
+  public void processPendingIntents()
+  {
+    List<PaymentIntent> paymentIntents = paymentIntentRepository.findByStatus(PaymentIntentStatus.PENDING);
+
+    for (PaymentIntent intent : paymentIntents)
+    {
+      try
+      {
+        LocalDateTime now = LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE));
+
+        // Check if intent has expired
+        if (now.isAfter(intent.getExpiresAt()))
+        {
+          LOGGER.info("Payment intent {} has expired, marking as EXPIRED", intent.getId());
+          intent.setStatus(PaymentIntentStatus.EXPIRED);
+          paymentIntentRepository.save(intent);
+        }
+
+      }
+      catch (Exception e)
+      {
+        LOGGER.error("Error processing payment intent {}", intent.getId(), e);
+      }
+    }
+  }
+
   @Transactional
   public PaymentIntentDetailsDTO createPaymentIntent(CreateGenericPaymentIntentDTO request)
   {
@@ -77,7 +107,7 @@ public class PaymentIntentService {
     intent.setCallbackUrl(request.callbackUrl());
     intent.setPaymentLink(generatePaymentLink(request.serviceReferenceNumber()));
     intent.setStatus(PaymentIntentStatus.PENDING);
-    intent.setCreatedAt(LocalDateTime.now(ZoneId.of("UTC")));
+    intent.setCreatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     intent.setExpiresAt(intent.getCreatedAt().plusMinutes(request.expiryMinutes()));
     intent = paymentIntentRepository.save(intent);
     return toDetails(intent);

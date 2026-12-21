@@ -1,8 +1,8 @@
 package pay.tante.tz.enums;
 
 public enum PaymentIntentStatus {
-  DRAFT,
   PENDING,
+  SENT,
   PAID,
   REFUNDED,
   EXPIRED

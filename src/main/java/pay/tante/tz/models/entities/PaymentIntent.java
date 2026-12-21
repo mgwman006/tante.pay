@@ -57,6 +57,8 @@ public class PaymentIntent extends BaseEntity {
 
   LocalDateTime refundedAt;
 
+  private boolean isInitiatorServiceNotified = false;
+
   @OneToMany(mappedBy = "paymentIntent", cascade = CascadeType.ALL, orphanRemoval = true)
   public List<PaymentTransaction> paymentTransactions = new ArrayList<>();
 
