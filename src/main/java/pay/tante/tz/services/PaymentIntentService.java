@@ -167,21 +167,28 @@ public class PaymentIntentService {
       PaymentIntentDetailsDTO details = toDetails(intent);
       try
       {
+        String callbackUrl = intent.getCallbackUrl();
+        // Add http:// if no scheme is present
+        if (!callbackUrl.startsWith("http://") && !callbackUrl.startsWith("https://"))
+        {
+          callbackUrl = "http://" + callbackUrl;
+        }
+        
         RestClient.create()
           .post()
-          .uri(intent.getCallbackUrl())
+          .uri(callbackUrl)
           .body(details)
           .retrieve()
           .toBodilessEntity();
       }
       catch (Exception ex)
       {
-        LOGGER.error("Failed to notify calling service", ex);
+        throw new TantePayException(ex.getMessage());
       }
     }
     else
     {
-      LOGGER.warn("No callback URL provided for payment intent {}", intent.getServiceReferenceNumber());
+      throw new TantePayException("No callback URL provided for payment intent " + intent.getServiceReferenceNumber());
     }
   }
 
@@ -208,7 +215,7 @@ public class PaymentIntentService {
       }
       catch (Exception e)
       {
-        LOGGER.error("Error notifying calling service for intent {}", intent.getServiceReferenceNumber(), e);
+        throw new TantePayException("Error notifying calling service for intent " + intent.getServiceReferenceNumber()+ ": " + e.getMessage());
       }
     }
   }
