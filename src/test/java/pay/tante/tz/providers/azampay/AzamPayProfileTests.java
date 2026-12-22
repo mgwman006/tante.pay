@@ -1,7 +1,7 @@
 package pay.tante.tz.providers.azampay;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -14,8 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AzamPayProfileTests {
 
   @ParameterizedTest
-  @ValueSource(strings = {"dev", "prod"})
-  void bindsBundledProfile(String profile) {
+  @CsvSource({"dev, Tante", "prod, tante"})
+  void bindsBundledProfile(String profile, String appName) {
     try (ConfigurableApplicationContext context = new SpringApplicationBuilder(TestConfiguration.class)
       .web(WebApplicationType.NONE)
       .run(
@@ -26,7 +26,7 @@ class AzamPayProfileTests {
         "--AZAM_PAY_CLIENT_SECRET=test-secret"
       )) {
       AzamPayProperties properties = context.getBean(AzamPayProperties.class);
-      assertThat(properties.app().name()).isEqualTo("tante");
+      assertThat(properties.app().name()).isEqualTo(appName);
       assertThat(properties.api().key()).isEqualTo("test-api-key");
       assertThat(properties.api().client().id()).isEqualTo("test-client");
       assertThat(properties.api().client().secret()).isEqualTo("test-secret");
