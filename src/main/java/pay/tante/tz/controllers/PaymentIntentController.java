@@ -34,12 +34,4 @@ public class PaymentIntentController {
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
-  @PostMapping("/{serviceReferenceNumber}/pay/virtual-account")
-  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> payWithVirtualAccount(@PathVariable String serviceReferenceNumber)
-  {
-    PaymentIntentDetailsDTO response = paymentIntentService.payWithVirtualAccount(serviceReferenceNumber);
-    return ResponseEntity.status(HttpStatus.OK)
-      .body(ApiResponse.success(response, HttpStatus.OK.value()));
-  }
-
 }
