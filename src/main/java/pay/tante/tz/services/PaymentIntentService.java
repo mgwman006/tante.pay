@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 import pay.tante.tz.enums.PaymentIntentStatus;
+import pay.tante.tz.enums.PaymentTransactionStatus;
 import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
@@ -23,6 +24,7 @@ import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.repositories.PaymentIntentRepository;
+import pay.tante.tz.repositories.PaymentTransactionRepository;
 import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
 
@@ -39,19 +41,21 @@ public class PaymentIntentService {
   /**
    * Variables
    */
+  private final PaymentTransactionRepository paymentTransactionRepository;
   private final PaymentIntentRepository paymentIntentRepository;
   private final VirtualAccountRepository virtualAccountRepository;
   private final VirtualAccountEntryService virtualAccountEntryService;
   private final String tantePayUiBaseUrl;
 
   public PaymentIntentService(
-    @Value("${tante.pay.ui.base.url}")
+    PaymentTransactionRepository paymentTransactionRepository, @Value("${tante.pay.ui.base.url}")
     String tantePayUiBaseUrl,
     PaymentIntentRepository paymentIntentRepository,
     VirtualAccountRepository virtualAccountRepository,
     VirtualAccountEntryService virtualAccountEntryService
   )
   {
+    this.paymentTransactionRepository = paymentTransactionRepository;
     this.tantePayUiBaseUrl = tantePayUiBaseUrl;
     this.paymentIntentRepository = paymentIntentRepository;
     this.virtualAccountRepository = virtualAccountRepository;
@@ -117,6 +121,30 @@ public class PaymentIntentService {
   public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
   {
     PaymentIntent intent = findIntentByServiceReferenceNumber(serviceReferenceNumber);
+    
+    // Check if already paid
+    if (intent.getStatus() == PaymentIntentStatus.PAID)
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " is already paid");
+    }
+    
+    // Check if expired
+    if (LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)).isAfter(intent.getExpiresAt()))
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " has expired");
+    }
+    
+    // Check for already pending/processing payment
+    boolean hasPendingPayment = paymentTransactionRepository
+      .findByPaymentIntentAndStatusNot(intent, PaymentTransactionStatus.FAILED)
+      .stream()
+      .anyMatch(txn -> txn.getStatus() == PaymentTransactionStatus.PROCESSING);
+    
+    if (hasPendingPayment)
+    {
+      throw new TantePayException("Payment is already in progress for intent " + serviceReferenceNumber);
+    }
+
     Long userAccountId = intent.getUserAccountId();
 
     VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
