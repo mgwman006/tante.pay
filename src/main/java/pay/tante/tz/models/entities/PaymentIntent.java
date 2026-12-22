@@ -25,7 +25,7 @@ public class PaymentIntent extends BaseEntity {
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 100)
-  TanteService service;
+  TanteService service = TanteService.INVALID;
 
   @Column(nullable = false)
   private String serviceReferenceNumber;

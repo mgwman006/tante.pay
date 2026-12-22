@@ -2,6 +2,7 @@ package pay.tante.tz.enums;
 
 public enum TanteService
 {
+  INVALID,
   VIEWING_BOOKING,
   RENT_PAYMENT,
   RENT_DEPOSIT,
