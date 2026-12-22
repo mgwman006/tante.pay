@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,6 +28,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import pay.tante.tz.configs.azampay.AzamPayConfiguration;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayPaymentPartner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -154,6 +156,75 @@ class AzamPayFeignIntegrationTests {
         exception -> assertThat(exception.status()).isEqualTo(503));
     assertThat(AUTH_REQUESTS).hasSize(1);
     assertThat(CHECKOUT_REQUESTS).hasSize(1);
+  }
+
+  @Test
+  void fetchesAndDecodesPartnersWithConfiguredAuthentication() throws Exception {
+    String partners = """
+      [{"id":"6ebafc56-6d4d-4265-a8d4-c0e1e7806c19","logoUrl":"https://example.com/logo",
+        "partnerName":"Azampesa","provider":5,"vendorName":"Vendor",
+        "paymentVendorId":"11aa305f-2da9-4b37-8cf4-479308aa6dbd",
+        "paymentPartnerId":"08d997ae-1961-4c32-8b2f-e00f53003b00",
+        "paymentAcknowledgmentRoute":"","currency":"TZS","status":"1",
+        "vendorType":"seller","partnerType":"mno"}]
+      """;
+    CHECKOUT_RESPONSE.set(new StubResponse(200, partners));
+
+    List<AzamPayPaymentPartner> response = checkoutClient.getPaymentPartners();
+    assertThat(response).containsExactly(new AzamPayPaymentPartner(
+      "6ebafc56-6d4d-4265-a8d4-c0e1e7806c19", "https://example.com/logo", "Azampesa", 5,
+      "Vendor", "11aa305f-2da9-4b37-8cf4-479308aa6dbd",
+      "08d997ae-1961-4c32-8b2f-e00f53003b00", "", "TZS", "1", "seller", "mno"
+    ));
+    JsonNode decoded = JSON.valueToTree(response);
+    assertThat(decoded).isEqualTo(JSON.readTree(partners));
+
+    ReceivedRequest request = CHECKOUT_REQUESTS.remove();
+    assertThat(request.method()).isEqualTo("GET");
+    assertThat(request.path()).isEqualTo("/api/v1/Partner/GetPaymentPartners");
+    assertThat(request.authorization()).isEqualTo("Bearer " + "test-token");
+    assertThat(request.apiKey()).isEqualTo("test-api-key");
+    assertThat(request.body()).isEmpty();
+    assertThat(AUTH_REQUESTS).hasSize(1);
+
+    CHECKOUT_RESPONSE.set(new StubResponse(200, """
+      {"transactionId":"transaction-1","message":"accepted","success":true}
+      """));
+    checkoutClient.checkout(request());
+    assertThat(AUTH_REQUESTS).hasSize(1);
+  }
+
+  @Test
+  void ignoresAdditionalPartnerFields() {
+    CHECKOUT_RESPONSE.set(new StubResponse(200, """
+      [{"id":"partner-id","partnerName":"Partner","provider":5,"additionalField":"value"}]
+      """));
+
+    assertThat(checkoutClient.getPaymentPartners()).singleElement()
+      .satisfies(partner -> {
+        assertThat(partner.id()).isEqualTo("partner-id");
+        assertThat(partner.partnerName()).isEqualTo("Partner");
+        assertThat(partner.provider()).isEqualTo(5);
+      });
+  }
+
+  @Test
+  void exposesPartnerHttpErrorsWithoutRetry() {
+    CHECKOUT_RESPONSE.set(new StubResponse(503, "{}"));
+
+    assertThatThrownBy(() -> checkoutClient.getPaymentPartners())
+      .isInstanceOfSatisfying(RetryableException.class,
+        exception -> assertThat(exception.status()).isEqualTo(503));
+    assertThat(AUTH_REQUESTS).hasSize(1);
+    assertThat(CHECKOUT_REQUESTS).hasSize(1);
+  }
+
+  @Test
+  void rejectsMalformedPartnerResponses() {
+    CHECKOUT_RESPONSE.set(new StubResponse(200, "{\"unexpected\":\"object\"}"));
+
+    assertThatThrownBy(() -> checkoutClient.getPaymentPartners())
+      .isInstanceOf(feign.FeignException.class);
   }
 
   private static AzamPayCheckoutRequest request() {
