@@ -11,13 +11,10 @@ import pay.tante.tz.enums.PaymentTransactionChannel;
 import pay.tante.tz.enums.PaymentTransactionStatus;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
-import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
-import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
-import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.PaymentTransaction;
@@ -26,6 +23,7 @@ import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
 import pay.tante.tz.repositories.PaymentIntentRepository;
 import pay.tante.tz.repositories.PaymentTransactionRepository;
+import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
 
 import java.time.LocalDateTime;
@@ -40,6 +38,7 @@ public class PaymentTransactionService
   /**
    * Constants
    */
+  private static final String NOT_FOUND = "not found";
   private static final String SUCCESS = "success";
   private static final String FAILURE = "failure";
   private static final Logger LOGGER = LoggerFactory.getLogger(PaymentTransactionService.class);
@@ -47,8 +46,7 @@ public class PaymentTransactionService
   private final PaymentTransactionRepository paymentTransactionRepository;
   private final PaymentIntentRepository paymentIntentRepository;
   private final AzamPayCheckoutClient azamPayCheckoutClient;
-  private final VirtualAccountService virtualAccountService;
-  private final pay.tante.tz.repositories.VirtualAccountRepository virtualAccountRepository;
+  private final VirtualAccountRepository virtualAccountRepository;
   private final VirtualAccountEntryService virtualAccountEntryService;
 
   /**
@@ -59,12 +57,12 @@ public class PaymentTransactionService
    * @throws ResourceNotFoundException if intent not found
    */
   @Transactional
-  public PaymentTransaction initiatePayment(InitiatePaymentDTO paymentDTO)
+  public PaymentTransactionDetailsDTO initiatePayment(InitiatePaymentDTO paymentDTO)
   {
     // Fetch the payment intent
     PaymentIntent intent = paymentIntentRepository.findById(paymentDTO.intentId())
       .orElseThrow(() -> new ResourceNotFoundException(
-        "Payment intent with ID " + paymentDTO.intentId() + " not found"
+        "Payment intent with ID " + paymentDTO.intentId() + NOT_FOUND
       ));
     
     // Validation 1: Check if intent has already been paid
@@ -100,7 +98,7 @@ public class PaymentTransactionService
       paymentDTO.provider()
     );
     
-    return savedTransaction;
+    return PaymentTransactionDetailsDTO.fromEntity(savedTransaction);
   }
 
   @Scheduled(fixedDelayString = "${payment.transaction.processing.interval.in.ms}")
@@ -331,7 +329,7 @@ public class PaymentTransactionService
    * @return Payment intent details after successful payment
    */
   @Transactional
-  public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
+  public PaymentTransactionDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
   {
     PaymentIntent intent = paymentIntentRepository.findByServiceReferenceNumber(serviceReferenceNumber)
       .orElseThrow(() -> new ResourceNotFoundException("Payment intent not found: " + serviceReferenceNumber));
@@ -392,20 +390,6 @@ public class PaymentTransactionService
     
     LOGGER.info("Virtual account payment processed successfully for intent {}", serviceReferenceNumber);
     
-    return new PaymentIntentDetailsDTO(
-      intent.getId(),
-      intent.getUserAccountId(),
-      intent.getService(),
-      intent.getServiceReferenceNumber(),
-      intent.getAmount(),
-      intent.getCurrency(),
-      intent.getCallbackUrl(),
-      intent.getPaymentLink(),
-      intent.getStatus(),
-      intent.getCreatedAt(),
-      intent.getExpiresAt(),
-      intent.getPaidAt(),
-      intent.getRefundedAt()
-    );
+    return PaymentTransactionDetailsDTO.fromEntity(transaction);
   }
 }

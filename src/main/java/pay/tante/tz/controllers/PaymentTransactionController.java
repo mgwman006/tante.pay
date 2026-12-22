@@ -8,9 +8,7 @@ import pay.tante.tz.models.dtos.ApiResponse;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayPaymentPartner;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
-import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
-import pay.tante.tz.models.entities.PaymentTransaction;
 import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
 import pay.tante.tz.services.PaymentTransactionService;
 
@@ -37,9 +35,9 @@ public class PaymentTransactionController
    * @return Created payment transaction
    */
   @PostMapping("/initiate")
-  public ResponseEntity<PaymentTransaction> initiatePayment(@RequestBody InitiatePaymentDTO paymentDTO)
+  public ResponseEntity<PaymentTransactionDetailsDTO> initiatePayment(@RequestBody InitiatePaymentDTO paymentDTO)
   {
-    PaymentTransaction transaction = paymentTransactionService.initiatePayment(paymentDTO);
+    PaymentTransactionDetailsDTO transaction = paymentTransactionService.initiatePayment(paymentDTO);
     return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
   }
 
@@ -93,14 +91,14 @@ public class PaymentTransactionController
   }
 
   /**
-   * Process payment using virtual account
+   * Process payment using a virtual account
    * @param serviceReferenceNumber The payment intent service reference number
-   * @return Payment intent details after successful payment
+   * @return Payment transaction details after successful payment
    */
   @PostMapping("/virtual-account/pay/{serviceReferenceNumber}")
-  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> payWithVirtualAccount(@PathVariable String serviceReferenceNumber)
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> payWithVirtualAccount(@PathVariable String serviceReferenceNumber)
   {
-    PaymentIntentDetailsDTO response = paymentTransactionService.payWithVirtualAccount(serviceReferenceNumber);
+    PaymentTransactionDetailsDTO response = paymentTransactionService.payWithVirtualAccount(serviceReferenceNumber);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
