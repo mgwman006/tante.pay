@@ -13,8 +13,6 @@ import java.time.ZoneId;
 import java.util.List;
 
 import pay.tante.tz.enums.PaymentIntentStatus;
-import pay.tante.tz.enums.PaymentTransactionStatus;
-import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
@@ -24,7 +22,6 @@ import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.repositories.PaymentIntentRepository;
-import pay.tante.tz.repositories.PaymentTransactionRepository;
 import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
 
@@ -41,21 +38,19 @@ public class PaymentIntentService {
   /**
    * Variables
    */
-  private final PaymentTransactionRepository paymentTransactionRepository;
   private final PaymentIntentRepository paymentIntentRepository;
   private final VirtualAccountRepository virtualAccountRepository;
   private final VirtualAccountEntryService virtualAccountEntryService;
   private final String tantePayUiBaseUrl;
 
   public PaymentIntentService(
-    PaymentTransactionRepository paymentTransactionRepository, @Value("${tante.pay.ui.base.url}")
+    @Value("${tante.pay.ui.base.url}")
     String tantePayUiBaseUrl,
     PaymentIntentRepository paymentIntentRepository,
     VirtualAccountRepository virtualAccountRepository,
     VirtualAccountEntryService virtualAccountEntryService
   )
   {
-    this.paymentTransactionRepository = paymentTransactionRepository;
     this.tantePayUiBaseUrl = tantePayUiBaseUrl;
     this.paymentIntentRepository = paymentIntentRepository;
     this.virtualAccountRepository = virtualAccountRepository;
