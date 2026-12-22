@@ -45,8 +45,10 @@ public class VirtualAccountService {
     return toAccountDetails(account);
   }
 
-  public VirtualAccountDetailsDTO getAccount(Long userAccountId) {
-    VirtualAccount account = findAccount(userAccountId);
+  public VirtualAccountDetailsDTO getAccountByUserAccountId(Long userAccountId)
+  {
+    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + NOT_FOUND));
     return toAccountDetails(account);
   }
 
@@ -110,11 +112,6 @@ public class VirtualAccountService {
     account = virtualAccountRepository.save(account);
     virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), paymentIntentId);
     return toAccountDetails(account);
-  }
-
-  private VirtualAccount findAccount(Long userAccountId) {
-    return virtualAccountRepository.findByUserAccountId(userAccountId)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user account " + userAccountId + NOT_FOUND));
   }
 
   private VirtualAccount findAccountById(Long accountId)

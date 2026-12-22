@@ -21,7 +21,7 @@ public class VirtualAccountController {
   private final VirtualAccountService virtualAccountService;
   private final VirtualAccountEntryService virtualAccountEntryService;
 
-  @PostMapping("/{userAccountId}")
+  @PostMapping("/user/{userAccountId}")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> createVirtualAccount(@PathVariable Long userAccountId)
   {
     VirtualAccountDetailsDTO response = virtualAccountService.getOrCreateAccount(userAccountId);
@@ -29,10 +29,10 @@ public class VirtualAccountController {
       .body(ApiResponse.success(response, HttpStatus.CREATED.value()));
   }
 
-  @GetMapping("/{userAccountId}")
+  @GetMapping("/user/{userAccountId}")
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> getVirtualAccount(@PathVariable Long userAccountId)
   {
-    VirtualAccountDetailsDTO response = virtualAccountService.getAccount(userAccountId);
+    VirtualAccountDetailsDTO response = virtualAccountService.getAccountByUserAccountId(userAccountId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

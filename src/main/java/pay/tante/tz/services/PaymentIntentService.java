@@ -117,6 +117,10 @@ public class PaymentIntentService {
   public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
   {
     PaymentIntent intent = findIntentByServiceReferenceNumber(serviceReferenceNumber);
+    Long userAccountId = intent.getUserAccountId();
+
+    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + NOT_FOUND));
 
     VirtualAccountTransactionDTO transaction = new VirtualAccountTransactionDTO(
       intent.getAmount(),
@@ -124,11 +128,9 @@ public class PaymentIntentService {
       VirtualAccountEntryType.PAYOUT
     );
 
-    debit(intent.getUserAccountId(), intent.getId(), transaction);
+    debit(account.getId(), intent.getId(), transaction);
 
     intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-
-
     intent.setStatus(PaymentIntentStatus.PAID);
     intent = paymentIntentRepository.save(intent);
 
