@@ -24,6 +24,9 @@ public class VirtualAccountEntry extends BaseEntity
   private Long paymentIntentId;
 
   @Column(nullable = false)
+  private String reference;
+
+  @Column(nullable = false)
   private LocalDateTime entryDate;
 
   @Enumerated(EnumType.STRING)

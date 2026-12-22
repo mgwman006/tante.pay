@@ -29,6 +29,7 @@ public class VirtualAccountEntryService
     entry.setAmount(amount);
     entry.setBalanceAfter(account.getBalance());
     entry.setPaymentIntentId(paymentIntentId);
+    entry.setReference("INTENT_" + paymentIntentId);
     entry.setEntryDate(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     virtualAccountEntryRepository.save(entry);
   }
