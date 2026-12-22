@@ -11,13 +11,18 @@ import pay.tante.tz.enums.PaymentTransactionChannel;
 import pay.tante.tz.enums.PaymentTransactionStatus;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
+import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
+import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
+import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.PaymentTransaction;
+import pay.tante.tz.models.entities.VirtualAccount;
+import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
 import pay.tante.tz.repositories.PaymentIntentRepository;
 import pay.tante.tz.repositories.PaymentTransactionRepository;
@@ -42,6 +47,9 @@ public class PaymentTransactionService
   private final PaymentTransactionRepository paymentTransactionRepository;
   private final PaymentIntentRepository paymentIntentRepository;
   private final AzamPayCheckoutClient azamPayCheckoutClient;
+  private final VirtualAccountService virtualAccountService;
+  private final pay.tante.tz.repositories.VirtualAccountRepository virtualAccountRepository;
+  private final VirtualAccountEntryService virtualAccountEntryService;
 
   /**
    * Initiate payment by validating intent and creating transaction record for async processing
@@ -314,5 +322,90 @@ public class PaymentTransactionService
     {
       LOGGER.error("Error handling AzamPay callback for transaction: {}", callback.transid(), e);
     }
+  }
+
+  /**
+   * Process payment using virtual account
+   * Creates a PaymentTransaction record with SUCCESSFUL status immediately
+   * @param serviceReferenceNumber The payment intent service reference number
+   * @return Payment intent details after successful payment
+   */
+  @Transactional
+  public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
+  {
+    PaymentIntent intent = paymentIntentRepository.findByServiceReferenceNumber(serviceReferenceNumber)
+      .orElseThrow(() -> new ResourceNotFoundException("Payment intent not found: " + serviceReferenceNumber));
+    
+    // Check if already paid
+    if (intent.getStatus() == PaymentIntentStatus.PAID)
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " is already paid");
+    }
+    
+    // Check if expired
+    if (LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)).isAfter(intent.getExpiresAt()))
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " has expired");
+    }
+    
+    // Check for already pending/processing payment
+    boolean hasPendingPayment = paymentTransactionRepository
+      .findByPaymentIntentAndStatusNot(intent, PaymentTransactionStatus.FAILED)
+      .stream()
+      .anyMatch(txn -> txn.getStatus() == PaymentTransactionStatus.PENDING || 
+                       txn.getStatus() == PaymentTransactionStatus.PROCESSING);
+    
+    if (hasPendingPayment)
+    {
+      throw new TantePayException("Payment is already in progress for intent " + serviceReferenceNumber);
+    }
+    
+    Long userAccountId = intent.getUserAccountId();
+    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + " not found"));
+
+    // Process virtual account debit (subtract from balance)
+    if (account.getBalance().compareTo(intent.getAmount()) < 0)
+    {
+      throw new pay.tante.tz.exceptions.InsufficientBalanceException("Insufficient virtual account balance");
+    }
+    
+    account.setBalance(account.getBalance().subtract(intent.getAmount()));
+    virtualAccountRepository.save(account);
+    virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.PAYOUT, intent.getAmount(), intent.getId());
+
+    // Update intent as paid
+    intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    intent.setStatus(PaymentIntentStatus.PAID);
+    paymentIntentRepository.save(intent);
+
+    // Create PaymentTransaction record with SUCCESSFUL status for this virtual account payment
+    PaymentTransaction transaction = new PaymentTransaction();
+    transaction.setPaymentIntent(intent);
+    transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
+    transaction.setChannel(PaymentTransactionChannel.VIRTUAL_ACCOUNT);
+    transaction.setMessage("Virtual account payment successful");
+    transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    
+    paymentTransactionRepository.save(transaction);
+    
+    LOGGER.info("Virtual account payment processed successfully for intent {}", serviceReferenceNumber);
+    
+    return new PaymentIntentDetailsDTO(
+      intent.getId(),
+      intent.getUserAccountId(),
+      intent.getService(),
+      intent.getServiceReferenceNumber(),
+      intent.getAmount(),
+      intent.getCurrency(),
+      intent.getCallbackUrl(),
+      intent.getPaymentLink(),
+      intent.getStatus(),
+      intent.getCreatedAt(),
+      intent.getExpiresAt(),
+      intent.getPaidAt(),
+      intent.getRefundedAt()
+    );
   }
 }

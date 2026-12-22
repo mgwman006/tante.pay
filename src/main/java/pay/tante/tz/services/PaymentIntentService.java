@@ -118,54 +118,6 @@ public class PaymentIntentService {
   }
 
   @Transactional
-  public PaymentIntentDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
-  {
-    PaymentIntent intent = findIntentByServiceReferenceNumber(serviceReferenceNumber);
-    
-    // Check if already paid
-    if (intent.getStatus() == PaymentIntentStatus.PAID)
-    {
-      throw new TantePayException("Payment intent " + serviceReferenceNumber + " is already paid");
-    }
-    
-    // Check if expired
-    if (LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)).isAfter(intent.getExpiresAt()))
-    {
-      throw new TantePayException("Payment intent " + serviceReferenceNumber + " has expired");
-    }
-    
-    // Check for already pending/processing payment
-    boolean hasPendingPayment = paymentTransactionRepository
-      .findByPaymentIntentAndStatusNot(intent, PaymentTransactionStatus.FAILED)
-      .stream()
-      .anyMatch(txn -> txn.getStatus() == PaymentTransactionStatus.PROCESSING);
-    
-    if (hasPendingPayment)
-    {
-      throw new TantePayException("Payment is already in progress for intent " + serviceReferenceNumber);
-    }
-
-    Long userAccountId = intent.getUserAccountId();
-
-    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + NOT_FOUND));
-
-    VirtualAccountTransactionDTO transaction = new VirtualAccountTransactionDTO(
-      intent.getAmount(),
-      intent.getCurrency(),
-      VirtualAccountEntryType.PAYOUT
-    );
-
-    debit(account.getId(), intent.getId(), transaction);
-
-    intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-    intent.setStatus(PaymentIntentStatus.PAID);
-    intent = paymentIntentRepository.save(intent);
-
-    return toDetails(intent);
-  }
-
-  @Transactional
   public void debit(Long id, Long paymentIntentId, VirtualAccountTransactionDTO request)
   {
     Utility.validateAmount(request.amount());
