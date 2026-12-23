@@ -38,3 +38,11 @@ payment:
         client:
           id: "${AZAM_PAY_CLIENT_ID}"
           secret: "${AZAM_PAY_CLIENT_SECRET}"
+
+app:
+  cors:
+    allowed-origins: http://localhost:4178,http://localhost:8080,http://localhost:4173,http://192.168.1.81:4173,http://localhost:4173,http://localhost:4175,http://localhost:4179
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS,PATCH
+    allowed-headers: Authorization,Content-Type,Accept,Origin
+    exposed-headers: Authorization
+    allow-credentials: true
