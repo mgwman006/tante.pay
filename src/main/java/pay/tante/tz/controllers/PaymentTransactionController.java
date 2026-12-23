@@ -6,10 +6,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pay.tante.tz.models.dtos.ApiResponse;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
-import pay.tante.tz.models.dtos.providers.azampay.AzamPayPaymentPartner;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
-import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
 import pay.tante.tz.services.PaymentTransactionService;
 
 import java.util.List;
@@ -20,14 +18,6 @@ import java.util.List;
 public class PaymentTransactionController
 {
   private final PaymentTransactionService paymentTransactionService;
-  private final AzamPayCheckoutClient azamPayCheckoutClient;
-
-  @GetMapping("/partners")
-  public ResponseEntity<ApiResponse<List<AzamPayPaymentPartner>>> getPaymentPartners()
-  {
-    return ResponseEntity.status(HttpStatus.OK)
-      .body(ApiResponse.success(azamPayCheckoutClient.getPaymentPartners(), HttpStatus.OK.value()));
-  }
 
   /**
    * Initiate a payment transaction
