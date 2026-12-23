@@ -59,9 +59,8 @@ public class PaymentTransactionService
   {
     // Fetch the payment intent
     PaymentIntent intent = paymentIntentRepository.findById(paymentDTO.intentId())
-      .orElseThrow(() -> new ResourceNotFoundException(
-        "Payment intent with ID " + paymentDTO.intentId() + NOT_FOUND
-      ));
+      .orElseThrow(() ->
+        new ResourceNotFoundException("Payment intent with ID " + paymentDTO.intentId() + NOT_FOUND));
     
     // Validation 1: Check if intent has already been paid
     validateIntentNotPaid(intent);
