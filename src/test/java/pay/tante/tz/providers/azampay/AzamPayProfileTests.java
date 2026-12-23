@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AzamPayProfileTests {
 
   @ParameterizedTest
-  @CsvSource({"dev, Tante", "prod, tante"})
+  @CsvSource({"dev, Tante", "prod, Tante"})
   void bindsBundledProfile(String profile, String appName) {
     try (ConfigurableApplicationContext context = new SpringApplicationBuilder(TestConfiguration.class)
       .web(WebApplicationType.NONE)

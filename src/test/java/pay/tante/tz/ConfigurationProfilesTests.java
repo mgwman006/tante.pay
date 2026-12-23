@@ -88,7 +88,6 @@ class ConfigurationProfilesTests {
 				"--DB_URL=jdbc:mysql://production.example/tante_pay",
 				"--DB_USERNAME=test-user",
 				"--DB_PASSWORD=test-password",
-				"--TANTE_PAY_UI_BASE_URL=https://production.example",
 				"--AZAM_PAY_ACCESS_KEY=test-api-key",
 				"--AZAM_PAY_CLIENT_ID=test-client-id",
 				"--AZAM_PAY_CLIENT_SECRET=test-client-secret")) {
@@ -99,7 +98,7 @@ class ConfigurationProfilesTests {
 			assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
 					.isEqualTo("test-password");
 			assertThat(context.getEnvironment().getProperty("tante.pay.ui.base.url"))
-					.isEqualTo("https://production.example");
+					.isEqualTo("http://localhost:4179");
 			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.key"))
 					.isEqualTo("test-api-key");
 			assertThat(context.getEnvironment().getProperty("payment.provider.azampay.api.client.id"))

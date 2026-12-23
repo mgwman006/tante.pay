@@ -2,23 +2,33 @@ server:
   port: 8085
 spring:
   datasource:
-    url: "${DB_URL:jdbc:mysql://localhost:3306/tante_pay}"
-    username: "${DB_USERNAME:root}"
-    password: "${DB_PASSWORD:root}"
+    url: "${DB_URL}"
+    username: "${DB_USERNAME}"
+    password: "${DB_PASSWORD}"
   jpa:
     hibernate:
-      ddl-auto: "${DDL_AUTO:update}"
+      ddl-auto: update
 tante:
   pay:
     ui:
       base:
-        url: "${TANTE_PAY_UI_BASE_URL:http://localhost:4179}"
+        url: https://www.pay.tante.tz
 
 payment:
+  intent:
+    processing:
+      interval:
+        in:
+          ms: 60000
+  transaction:
+    processing:
+      interval:
+        in:
+          ms: 60000
   provider:
     azampay:
       app:
-        name: tante
+        name: Tante
       api:
         key: "${AZAM_PAY_ACCESS_KEY}"
         base:
