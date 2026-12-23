@@ -39,11 +39,15 @@ jobs:
         env:
           DB_USERNAME: ${{ secrets.TANTEPAY_SERVER_DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.TANTEPAY_SERVER_DB_PASSWORD }}
+          AZAM_PAY_ACCESS_KEY: ${{ secrets.AZAM_PAY_ACCESS_KEY }}
+          AZAM_PAY_CLIENT_ID: ${{ secrets.AZAM_PAY_CLIENT_ID }}
+          AZAM_PAY_CLIENT_SECRET: ${{ secrets.AZAM_PAY_CLIENT_SECRET }}
         run: |
           if [[ -z "$DB_USERNAME" || -z "$DB_PASSWORD" ||
-                "$DB_USERNAME$DB_PASSWORD" == *$'\n'* ||
-                "$DB_USERNAME$DB_PASSWORD" == *$'\r'* ]]; then
-            echo "Database credentials must be nonempty and contain no line breaks." >&2
+                -z "$AZAM_PAY_ACCESS_KEY" || -z "$AZAM_PAY_CLIENT_ID" || -z "$AZAM_PAY_CLIENT_SECRET" ||
+                "$DB_USERNAME$DB_PASSWORD$AZAM_PAY_ACCESS_KEY$AZAM_PAY_CLIENT_ID$AZAM_PAY_CLIENT_SECRET" == *$'\n'* ||
+                "$DB_USERNAME$DB_PASSWORD$AZAM_PAY_ACCESS_KEY$AZAM_PAY_CLIENT_ID$AZAM_PAY_CLIENT_SECRET" == *$'\r'* ]]; then
+            echo "Database and AzamPay credentials must be nonempty and contain no line breaks." >&2
             exit 1
           fi
 
@@ -51,7 +55,8 @@ jobs:
           chmod 600 private_key
           trap 'rm -f private_key' EXIT
 
-          printf 'DB_USERNAME=%s\nDB_PASSWORD=%s\n' "$DB_USERNAME" "$DB_PASSWORD" | \
+          printf 'DB_USERNAME=%s\nDB_PASSWORD=%s\nAZAM_PAY_ACCESS_KEY=%s\nAZAM_PAY_CLIENT_ID=%s\nAZAM_PAY_CLIENT_SECRET=%s\n' \
+            "$DB_USERNAME" "$DB_PASSWORD" "$AZAM_PAY_ACCESS_KEY" "$AZAM_PAY_CLIENT_ID" "$AZAM_PAY_CLIENT_SECRET" | \
           ssh -o StrictHostKeyChecking=no -i private_key \
           ${{ secrets.TANTEPAY_SERVER_USER }}@${{ secrets.TANTEPAY_SERVER_HOST_IP }} \
           'set -e

@@ -2,7 +2,7 @@ server:
   port: 8085
 spring:
   datasource:
-    url: "${DB_URL:jdbc:mysql://localhost:3306/tante_pay}"
+    url: jdbc:mysql://localhost:3306/tante_pay
     username: "${DB_USERNAME:root}"
     password: "${DB_PASSWORD:root}"
   jpa:
