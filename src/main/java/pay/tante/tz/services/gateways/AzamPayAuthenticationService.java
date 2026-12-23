@@ -1,17 +1,19 @@
-package pay.tante.tz.providers.azampay;
+package pay.tante.tz.services.gateways;
 
 import org.springframework.stereotype.Component;
+import pay.tante.tz.clients.gateways.azampay.AzamPayAuthenticationFeignClient;
 import pay.tante.tz.configs.azampay.AzamPayProperties;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenRequest;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenResponse;
 
 @Component
-public class AzamPayAuthenticationClient {
+public class AzamPayAuthenticationService
+{
 
   private final AzamPayAuthenticationFeignClient authClient;
   private final AzamPayProperties properties;
 
-  public AzamPayAuthenticationClient(
+  public AzamPayAuthenticationService(
     AzamPayAuthenticationFeignClient authClient,
     AzamPayProperties properties)
   {

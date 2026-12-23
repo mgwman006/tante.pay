@@ -10,7 +10,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pay.tante.tz.configs.CorsConfig;
-import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
+import pay.tante.tz.services.gateways.AzamPayCheckoutService;
 import pay.tante.tz.services.PaymentTransactionService;
 
 import static org.mockito.Mockito.when;
@@ -30,11 +30,11 @@ class PaymentPartnerCorsTests {
   private PaymentTransactionService paymentTransactionService;
 
   @MockitoBean
-  private AzamPayCheckoutClient azamPayCheckoutClient;
+  private AzamPayCheckoutService azamPayCheckoutService;
 
   @Test
   void allowsConfiguredCheckoutOriginToFetchPartners() throws Exception {
-    when(azamPayCheckoutClient.getPaymentPartners()).thenReturn(List.of());
+    when(azamPayCheckoutService.getPaymentPartners()).thenReturn(List.of());
 
     mvc.perform(options("/api/v1/payment/transactions/partners")
         .header(HttpHeaders.ORIGIN, "https://checkout.example")

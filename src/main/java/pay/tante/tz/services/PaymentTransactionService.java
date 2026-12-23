@@ -6,25 +6,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import pay.tante.tz.enums.PaymentIntentStatus;
-import pay.tante.tz.enums.PaymentTransactionChannel;
-import pay.tante.tz.enums.PaymentTransactionStatus;
+import pay.tante.tz.enums.*;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
-import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutRequest;
-import pay.tante.tz.models.dtos.providers.azampay.AzamPayCheckoutResponse;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
 import pay.tante.tz.models.entities.PaymentTransaction;
 import pay.tante.tz.models.entities.VirtualAccount;
-import pay.tante.tz.enums.VirtualAccountEntryType;
-import pay.tante.tz.providers.azampay.AzamPayCheckoutClient;
+import pay.tante.tz.providers.PaymentProviderRegistry;
+import pay.tante.tz.models.dtos.providers.PaymentProviderCheckOutRequest;
+import pay.tante.tz.models.dtos.providers.PaymentProviderResponse;
 import pay.tante.tz.repositories.PaymentIntentRepository;
 import pay.tante.tz.repositories.PaymentTransactionRepository;
 import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
+import pay.tante.tz.providers.PaymentProvider;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -45,7 +43,7 @@ public class PaymentTransactionService
   
   private final PaymentTransactionRepository paymentTransactionRepository;
   private final PaymentIntentRepository paymentIntentRepository;
-  private final AzamPayCheckoutClient azamPayCheckoutClient;
+  private final PaymentProviderRegistry paymentProviderRegistry;
   private final VirtualAccountRepository virtualAccountRepository;
   private final VirtualAccountEntryService virtualAccountEntryService;
 
@@ -113,7 +111,7 @@ public class PaymentTransactionService
       try
       {
         LOGGER.info("Processing pending transaction {}", transaction.getId());
-        processAzamPayCheckout(transaction);
+        processProviderCheckout(transaction);
       }
       catch (Exception e)
       {
@@ -123,29 +121,27 @@ public class PaymentTransactionService
   }
 
   /**
-   * Process payment through AzamPay for transaction record (called by scheduled processor)
+   * Process payment through the selected provider (called by scheduled processor)
    * @param transaction The payment transaction to process
    */
   @Transactional
-  public void processAzamPayCheckout(PaymentTransaction transaction)
+  public void processProviderCheckout(PaymentTransaction transaction)
   {
     PaymentIntent intent = transaction.getPaymentIntent();
     try
     {
-      LOGGER.info("Processing AzamPay checkout for transaction {}", transaction.getId());
+      LOGGER.info("Processing {} checkout for transaction {}", transaction.getProvider(), transaction.getId());
       
       // Create checkout request using accountNumber (external ID) from transaction
-      AzamPayCheckoutRequest checkoutRequest = new AzamPayCheckoutRequest(
+      PaymentProviderCheckOutRequest checkoutRequest = new PaymentProviderCheckOutRequest(
         transaction.getAccountNumber(),
         transaction.getAmount(),
         transaction.getCurrency().name(),
-        transaction.getExternalTransactionId(),
-        transaction.getProvider().name(),
-        null
+        transaction.getExternalTransactionId()
       );
       
-      // Send request to AzamPay
-      AzamPayCheckoutResponse response = azamPayCheckoutClient.checkout(checkoutRequest);
+      PaymentProvider paymentProvider = paymentProviderRegistry.getProvider(transaction.getProvider());
+      PaymentProviderResponse response = paymentProvider.initiatePayment(checkoutRequest);
       
       if (response.success())
       {
@@ -153,7 +149,7 @@ public class PaymentTransactionService
         transaction.setMessage(response.message());
         transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
         intent.setStatus(PaymentIntentStatus.SENT);
-        LOGGER.info("AzamPay checkout successful for transaction {}: {}", transaction.getId(), response.transactionId());
+        LOGGER.info("Provider checkout accepted for transaction {}: {}", transaction.getId(), response.transactionId());
       }
       else
       {
@@ -161,14 +157,14 @@ public class PaymentTransactionService
         transaction.setFailureReason(response.message());
         transaction.setMessage(response.message());
         transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-        LOGGER.warn("AzamPay checkout failed for transaction {}: {}", transaction.getId(), response.message());
+        LOGGER.warn("Provider checkout failed for transaction {}: {}", transaction.getId(), response.message());
       }
       
       paymentTransactionRepository.save(transaction);
     }
     catch (Exception e)
     {
-      LOGGER.error("Error processing AzamPay checkout for transaction {}", transaction.getId(), e);
+      LOGGER.error("Error processing provider checkout for transaction {}", transaction.getId(), e);
       
       transaction.setStatus(PaymentTransactionStatus.FAILED);
       transaction.setFailureReason(e.getMessage());

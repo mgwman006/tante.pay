@@ -1,4 +1,4 @@
-package pay.tante.tz.providers.azampay;
+package pay.tante.tz.services.gateways;
 
 import org.springframework.stereotype.Component;
 import pay.tante.tz.models.dtos.providers.azampay.AzamPayTokenData;
@@ -10,14 +10,14 @@ import java.time.temporal.ChronoUnit;
 @Component
 public class AzamPayTokenManager {
 
-  private final AzamPayAuthenticationClient authenticationClient;
+  private final AzamPayAuthenticationService authenticationClient;
 
   private String accessToken;
   private Instant expiresAt;
 
   private static final long REFRESH_BUFFER_MINUTES = 5;
 
-  public AzamPayTokenManager(AzamPayAuthenticationClient authenticationClient)
+  public AzamPayTokenManager(AzamPayAuthenticationService authenticationClient)
   {
     this.authenticationClient = authenticationClient;
   }

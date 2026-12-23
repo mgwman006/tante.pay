@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import pay.tante.tz.enums.Currency;
-import pay.tante.tz.enums.PaymentProvider;
+import pay.tante.tz.enums.PaymentProviderType;
 import pay.tante.tz.enums.PaymentTransactionChannel;
 import pay.tante.tz.enums.PaymentTransactionStatus;
 
@@ -34,7 +34,7 @@ public class PaymentTransaction extends BaseEntity {
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 30)
-  private PaymentProvider provider;
+  private PaymentProviderType provider;
 
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal amount;

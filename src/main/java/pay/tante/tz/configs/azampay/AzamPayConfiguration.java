@@ -3,8 +3,8 @@ package pay.tante.tz.configs.azampay;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Configuration;
-import pay.tante.tz.providers.azampay.AzamPayAuthenticationFeignClient;
-import pay.tante.tz.providers.azampay.AzamPayCheckoutFeignClient;
+import pay.tante.tz.clients.gateways.azampay.AzamPayAuthenticationFeignClient;
+import pay.tante.tz.clients.gateways.azampay.AzamPayCheckoutFeignClient;
 
 @Configuration
 @EnableConfigurationProperties(AzamPayProperties.class)

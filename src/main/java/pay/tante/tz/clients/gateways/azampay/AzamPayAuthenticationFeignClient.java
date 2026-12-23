@@ -1,4 +1,4 @@
-package pay.tante.tz.providers.azampay;
+package pay.tante.tz.clients.gateways.azampay;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;

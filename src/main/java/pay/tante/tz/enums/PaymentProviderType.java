@@ -1,6 +1,7 @@
 package pay.tante.tz.enums;
 
-public enum PaymentProvider {
+public enum PaymentProviderType
+{
   VIRTUAL_ACCOUNT,
   M_PESA,
   TIGO_PESA,

@@ -1,7 +1,7 @@
 package pay.tante.tz.models.dtos.responses;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import pay.tante.tz.enums.PaymentProvider;
+import pay.tante.tz.enums.PaymentProviderType;
 import pay.tante.tz.enums.PaymentTransactionStatus;
 import pay.tante.tz.models.entities.PaymentTransaction;
 
@@ -15,7 +15,7 @@ public record PaymentTransactionDetailsDTO(
   Long paymentIntentId,
   BigDecimal amount,
   String externalTransactionId,
-  PaymentProvider provider,
+  PaymentProviderType provider,
   PaymentTransactionStatus status,
   LocalDateTime initiatedAt,
   LocalDateTime processedAt,
