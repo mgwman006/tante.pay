@@ -38,3 +38,11 @@ payment:
         client:
           id: "${AZAM_PAY_CLIENT_ID}"
           secret: "${AZAM_PAY_CLIENT_SECRET}"
+
+app:
+  cors:
+    allowed-origins: https://www.tante.tz,https://www.listings.tante.tz,https://www.landlord.tante.tz,https://www.pay.tante.tz
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS,PATCH
+    allowed-headers: Authorization,Content-Type,Accept,Origin
+    exposed-headers: Authorization
+    allow-credentials: true
