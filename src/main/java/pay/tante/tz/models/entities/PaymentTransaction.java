@@ -29,6 +29,8 @@ public class PaymentTransaction extends BaseEntity {
   @Column(nullable = false)
   private String accountNumber;
 
+  private String reference = "";
+
   @Column(nullable = false)
   private PaymentTransactionChannel channel;
 

@@ -26,10 +26,11 @@ public class PaymentTransactionController
    * @return Created payment transaction
    */
   @PostMapping("/initiate")
-  public ResponseEntity<PaymentTransactionDetailsDTO> initiatePayment(@Valid @RequestBody InitiatePaymentDTO paymentDTO)
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> initiatePayment(@Valid @RequestBody InitiatePaymentDTO paymentDTO)
   {
     PaymentTransactionDetailsDTO transaction = paymentTransactionService.initiatePayment(paymentDTO);
-    return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    return ResponseEntity.status(HttpStatus.CREATED)
+      .body(ApiResponse.success(transaction, HttpStatus.CREATED.value()));
   }
 
   /**
@@ -38,11 +39,11 @@ public class PaymentTransactionController
    * @return Payment transaction details
    */
   @GetMapping("/{transactionId}")
-  public ResponseEntity<PaymentTransactionDetailsDTO> getTransaction(@PathVariable Long transactionId)
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> getTransaction(@PathVariable Long transactionId)
   {
-    return paymentTransactionService.getTransactionById(transactionId)
-      .map(ResponseEntity::ok)
-      .orElseGet(() -> ResponseEntity.notFound().build());
+    PaymentTransactionDetailsDTO paymentTransactionDetailsDTO = paymentTransactionService.getTransactionById(transactionId);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(paymentTransactionDetailsDTO, HttpStatus.OK.value()));
   }
 
   /**
@@ -51,11 +52,11 @@ public class PaymentTransactionController
    * @return Payment transaction details
    */
   @GetMapping("/external/{externalTransactionId}")
-  public ResponseEntity<PaymentTransactionDetailsDTO> getTransactionByExternalId(@PathVariable String externalTransactionId)
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> getTransactionByExternalId(@PathVariable String externalTransactionId)
   {
-    return paymentTransactionService.getTransactionByExternalId(externalTransactionId)
-      .map(ResponseEntity::ok)
-      .orElseGet(() -> ResponseEntity.notFound().build());
+    PaymentTransactionDetailsDTO paymentTransactionDetailsDTO = paymentTransactionService.getTransactionByExternalId(externalTransactionId);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(paymentTransactionDetailsDTO, HttpStatus.OK.value()));
   }
 
   /**
@@ -64,10 +65,11 @@ public class PaymentTransactionController
    * @return List of payment transactions
    */
   @GetMapping("/intent/{paymentIntentId}")
-  public ResponseEntity<List<PaymentTransactionDetailsDTO>> getTransactionsByPaymentIntent(@PathVariable Long paymentIntentId)
+  public ResponseEntity<ApiResponse<List<PaymentTransactionDetailsDTO>>> getTransactionsByPaymentIntent(@PathVariable Long paymentIntentId)
   {
     List<PaymentTransactionDetailsDTO> transactions = paymentTransactionService.getTransactionsByPaymentIntent(paymentIntentId);
-    return ResponseEntity.ok(transactions);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(transactions, HttpStatus.OK.value()));
   }
 
   /**
@@ -75,10 +77,11 @@ public class PaymentTransactionController
    * @param callbackRequest The callback request from AzamPay
    */
   @PostMapping("/callback/azampay")
-  public ResponseEntity<Void> handleAzamPayCallback(@RequestBody AzamPayCallbackRequest callbackRequest)
+  public ResponseEntity<ApiResponse<Void>> handleAzamPayCallback(@RequestBody AzamPayCallbackRequest callbackRequest)
   {
     paymentTransactionService.handleAzamPayCallback(callbackRequest);
-    return ResponseEntity.ok().build();
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(null, HttpStatus.OK.value()));
   }
 
   /**

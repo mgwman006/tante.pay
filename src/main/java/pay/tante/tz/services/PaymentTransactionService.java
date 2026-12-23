@@ -27,7 +27,6 @@ import pay.tante.tz.providers.PaymentProvider;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @AllArgsConstructor
@@ -80,7 +79,7 @@ public class PaymentTransactionService
     transaction.setStatus(PaymentTransactionStatus.PENDING);
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setAccountNumber(paymentDTO.accountNumber());
-    transaction.setExternalTransactionId(intent.getServiceReferenceNumber());
+    transaction.setReference("EXT-" + paymentDTO.accountNumber() + "-" + intent.getId());
     
     // Add transaction to payment-intent's list of transactions
     intent.addPaymentTransaction(transaction);
@@ -136,7 +135,7 @@ public class PaymentTransactionService
         transaction.getAccountNumber(),
         transaction.getAmount(),
         transaction.getCurrency().name(),
-        transaction.getExternalTransactionId()
+        intent.getServiceReferenceNumber()
       );
       
       PaymentProvider paymentProvider = paymentProviderRegistry.getProvider(transaction.getProvider());
@@ -147,6 +146,7 @@ public class PaymentTransactionService
         transaction.setStatus(PaymentTransactionStatus.PROCESSING);
         transaction.setMessage(response.message());
         transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+        transaction.setExternalTransactionId(response.transactionId());
         intent.setStatus(PaymentIntentStatus.SENT);
         LOGGER.info("Provider checkout accepted for transaction {}: {}", transaction.getId(), response.transactionId());
       }
@@ -225,10 +225,11 @@ public class PaymentTransactionService
    * @param transactionId The transaction ID
    * @return Payment transaction details
    */
-  public Optional<PaymentTransactionDetailsDTO> getTransactionById(Long transactionId)
+  public PaymentTransactionDetailsDTO getTransactionById(Long transactionId)
   {
-    return paymentTransactionRepository.findById(transactionId)
-      .map(PaymentTransactionDetailsDTO::fromEntity);
+    PaymentTransaction transaction = paymentTransactionRepository.findById(transactionId)
+      .orElseThrow(() -> new ResourceNotFoundException("Payment transaction with ID " + transactionId + NOT_FOUND));
+    return PaymentTransactionDetailsDTO.fromEntity(transaction);
   }
 
   /**
@@ -236,10 +237,12 @@ public class PaymentTransactionService
    * @param externalTransactionId The external transaction ID (account number)
    * @return Payment transaction details
    */
-  public Optional<PaymentTransactionDetailsDTO> getTransactionByExternalId(String externalTransactionId)
+  public PaymentTransactionDetailsDTO getTransactionByExternalId(String externalTransactionId)
   {
-    return paymentTransactionRepository.findByExternalTransactionId(externalTransactionId)
-      .map(PaymentTransactionDetailsDTO::fromEntity);
+    PaymentTransaction transaction= paymentTransactionRepository.findByExternalTransactionId(externalTransactionId)
+      .orElseThrow(() -> new ResourceNotFoundException("Payment transaction with external ID " + externalTransactionId + NOT_FOUND));
+
+    return PaymentTransactionDetailsDTO.fromEntity(transaction);
   }
 
   /**
@@ -380,6 +383,8 @@ public class PaymentTransactionService
     transaction.setMessage("Virtual account payment successful");
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    transaction.setReference("VA-" + account.getId() + "-" + intent.getId());
+    transaction.setExternalTransactionId("VA-" + account.getId() + "-" + intent.getId());
     
     paymentTransactionRepository.save(transaction);
     
