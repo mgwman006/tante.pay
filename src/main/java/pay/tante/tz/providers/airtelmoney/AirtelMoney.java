@@ -14,7 +14,12 @@ import pay.tante.tz.services.gateways.helpers.AzamPayHelper;
 @Component
 public class AirtelMoney implements PaymentProvider
 {
-  AzamPayCheckoutService checkoutClient;
+  private final AzamPayCheckoutService checkoutClient;
+
+  public AirtelMoney(AzamPayCheckoutService checkoutClient)
+  {
+    this.checkoutClient = checkoutClient;
+  }
 
   @Override
   public PaymentProviderType getProviderType()

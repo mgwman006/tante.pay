@@ -1,6 +1,7 @@
 package pay.tante.tz.controllers;
 
 import lombok.AllArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +26,7 @@ public class PaymentTransactionController
    * @return Created payment transaction
    */
   @PostMapping("/initiate")
-  public ResponseEntity<PaymentTransactionDetailsDTO> initiatePayment(@RequestBody InitiatePaymentDTO paymentDTO)
+  public ResponseEntity<PaymentTransactionDetailsDTO> initiatePayment(@Valid @RequestBody InitiatePaymentDTO paymentDTO)
   {
     PaymentTransactionDetailsDTO transaction = paymentTransactionService.initiatePayment(paymentDTO);
     return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
