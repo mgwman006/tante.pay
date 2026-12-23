@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import pay.tante.tz.enums.Currency;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -21,8 +22,9 @@ public class VirtualAccount extends BaseEntity {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal balance = BigDecimal.ZERO;
 
-  @Column(nullable = false, length = 3)
-  private String currency = "TZS";
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 5)
+  private Currency currency = Currency.TZS;
 
   @Column(nullable = false)
   private boolean active = true;

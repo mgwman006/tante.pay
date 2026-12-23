@@ -8,11 +8,11 @@ import java.time.LocalDateTime;
 public record VirtualAccountEntryDetailsDTO(
   Long id,
   Long virtualAccountId,
+  Long paymentIntentId,
   VirtualAccountEntryType type,
   BigDecimal amount,
   BigDecimal balanceAfter,
-  String reference,
-  String description,
   LocalDateTime entryDate
-) {
+)
+{
 }

@@ -4,5 +4,5 @@ public enum PaymentTransactionStatus {
   PENDING,
   SUCCESSFUL,
   FAILED,
-  REFUNDED
+  PROCESSING
 }

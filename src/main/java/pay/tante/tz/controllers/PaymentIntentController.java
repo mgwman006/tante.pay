@@ -13,30 +13,23 @@ import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.services.PaymentIntentService;
 
 @RestController
-@RequestMapping("/v1/payments")
+@RequestMapping("/v1/payments/intents")
 @AllArgsConstructor
 public class PaymentIntentController {
   private final PaymentIntentService paymentIntentService;
 
-  @PostMapping("/intents")
-  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> createPaymentIntent(@Valid @RequestBody CreateGenericPaymentIntentDTO request) {
+  @PostMapping
+  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> createPaymentIntent(@Valid @RequestBody CreateGenericPaymentIntentDTO request)
+  {
     PaymentIntentDetailsDTO response = paymentIntentService.createPaymentIntent(request);
     return ResponseEntity.status(HttpStatus.CREATED)
       .body(ApiResponse.success(response, HttpStatus.CREATED.value()));
   }
 
-
-
-  @GetMapping("/intents/{serviceReferenceNumber}")
-  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> getPaymentIntent(@PathVariable String serviceReferenceNumber) {
+  @GetMapping("/{serviceReferenceNumber}")
+  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> getPaymentIntent(@PathVariable String serviceReferenceNumber)
+  {
     PaymentIntentDetailsDTO response = paymentIntentService.getIntent(serviceReferenceNumber);
-    return ResponseEntity.status(HttpStatus.OK)
-      .body(ApiResponse.success(response, HttpStatus.OK.value()));
-  }
-
-  @PostMapping("/intents/{serviceReferenceNumber}/pay/virtual-account")
-  public ResponseEntity<ApiResponse<PaymentIntentDetailsDTO>> payWithVirtualAccount(@PathVariable String serviceReferenceNumber) {
-    PaymentIntentDetailsDTO response = paymentIntentService.payWithVirtualAccount(serviceReferenceNumber);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

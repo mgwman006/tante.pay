@@ -1,0 +1,40 @@
+server:
+  port: 8085
+spring:
+  datasource:
+    url: jdbc:mysql://35.179.74.172:3306/tante_pay
+    username: "${DB_USERNAME}"
+    password: "${DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: update
+tante:
+  pay:
+    ui:
+      base:
+        url: https://www.pay.tante.tz
+
+payment:
+  intent:
+    processing:
+      interval:
+        in:
+          ms: 60000
+  transaction:
+    processing:
+      interval:
+        in:
+          ms: 60000
+  provider:
+    azampay:
+      app:
+        name: Tante
+      api:
+        key: "${AZAM_PAY_ACCESS_KEY}"
+        base:
+          url: https://sandbox.azampay.co.tz
+        auth:
+          url: https://authenticator-sandbox.azampay.co.tz
+        client:
+          id: "${AZAM_PAY_CLIENT_ID}"
+          secret: "${AZAM_PAY_CLIENT_SECRET}"
