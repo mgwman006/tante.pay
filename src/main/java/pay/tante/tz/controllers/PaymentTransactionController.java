@@ -6,7 +6,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pay.tante.tz.models.dtos.ApiResponse;
-import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.services.PaymentTransactionService;
@@ -47,14 +46,14 @@ public class PaymentTransactionController
   }
 
   /**
-   * Get payment transaction history by external transaction ID
-   * @param externalTransactionId The external transaction ID (from payment provider)
+   * Get payment transaction history by provider transaction ID
+   * @param providerTransactionId The provider-assigned transaction ID
    * @return Payment transaction details
    */
-  @GetMapping("/external/{externalTransactionId}")
-  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> getTransactionByExternalId(@PathVariable String externalTransactionId)
+  @GetMapping("/provider/{providerTransactionId}")
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> getTransactionByProviderTransactionId(@PathVariable String providerTransactionId)
   {
-    PaymentTransactionDetailsDTO paymentTransactionDetailsDTO = paymentTransactionService.getTransactionByExternalId(externalTransactionId);
+    PaymentTransactionDetailsDTO paymentTransactionDetailsDTO = paymentTransactionService.getTransactionByProviderTransactionId(providerTransactionId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(paymentTransactionDetailsDTO, HttpStatus.OK.value()));
   }
@@ -70,18 +69,6 @@ public class PaymentTransactionController
     List<PaymentTransactionDetailsDTO> transactions = paymentTransactionService.getTransactionsByPaymentIntent(paymentIntentId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(transactions, HttpStatus.OK.value()));
-  }
-
-  /**
-   * Handle AzamPay callback for payment confirmation
-   * @param callbackRequest The callback request from AzamPay
-   */
-  @PostMapping("/callback/azampay")
-  public ResponseEntity<ApiResponse<Void>> handleAzamPayCallback(@RequestBody AzamPayCallbackRequest callbackRequest)
-  {
-    paymentTransactionService.handleAzamPayCallback(callbackRequest);
-    return ResponseEntity.status(HttpStatus.OK)
-      .body(ApiResponse.success(null, HttpStatus.OK.value()));
   }
 
   /**

@@ -49,8 +49,8 @@ public class PaymentTransaction extends BaseEntity {
   @Column(nullable = false, length = 30)
   private PaymentTransactionStatus status = PaymentTransactionStatus.PENDING;
 
-  @Column
-  private String externalTransactionId;
+  @Column(name = "provider_transaction_id")
+  private String providerTransactionId;
 
   @Column(length = 1000)
   private String failureReason;

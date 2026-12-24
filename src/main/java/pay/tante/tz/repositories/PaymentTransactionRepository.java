@@ -11,7 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, Long> {
-  Optional<PaymentTransaction> findByExternalTransactionId(String externalTransactionId);
+  Optional<PaymentTransaction> findByProviderTransactionId(String providerTransactionId);
   List<PaymentTransaction> findByPaymentIntentIdOrderByInitiatedAtDesc(Long paymentIntentId);
   List<PaymentTransaction> findByPaymentIntentAndStatusNot(PaymentIntent paymentIntent, PaymentTransactionStatus status);
   List<PaymentTransaction> findByStatus(PaymentTransactionStatus status);
