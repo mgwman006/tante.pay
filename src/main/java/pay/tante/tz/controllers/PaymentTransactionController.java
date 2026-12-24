@@ -8,7 +8,11 @@ import org.springframework.web.bind.annotation.*;
 import pay.tante.tz.models.dtos.ApiResponse;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
+import pay.tante.tz.models.dtos.providers.ProviderCallbackDTO;
+import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
+import pay.tante.tz.services.PaymentCallbackService;
 import pay.tante.tz.services.PaymentTransactionService;
+import pay.tante.tz.services.gateways.helpers.AzamPayCallbackMapper;
 
 import java.util.List;
 
@@ -18,6 +22,8 @@ import java.util.List;
 public class PaymentTransactionController
 {
   private final PaymentTransactionService paymentTransactionService;
+  private final PaymentCallbackService paymentCallbackService;
+  private final AzamPayCallbackMapper azamPayCallbackMapper;
 
   /**
    * Initiate a payment transaction
@@ -69,6 +75,19 @@ public class PaymentTransactionController
     List<PaymentTransactionDetailsDTO> transactions = paymentTransactionService.getTransactionsByPaymentIntent(paymentIntentId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(transactions, HttpStatus.OK.value()));
+  }
+
+  /**
+   * Handle the legacy AzamPay callback route.
+   * @param callbackRequest The callback request from AzamPay
+   */
+  @PostMapping("/callback/azampay")
+  public ResponseEntity<ApiResponse<Void>> handleAzamPayCallback(@RequestBody AzamPayCallbackRequest callbackRequest)
+  {
+    ProviderCallbackDTO providerCallbackDTO = azamPayCallbackMapper.map(callbackRequest);
+    paymentCallbackService.recordCallback(providerCallbackDTO);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(null, HttpStatus.OK.value()));
   }
 
   /**
