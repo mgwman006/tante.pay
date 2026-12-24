@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import pay.tante.tz.enums.*;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
-import pay.tante.tz.models.dtos.providers.azampay.AzamPayCallbackRequest;
 import pay.tante.tz.models.dtos.requests.InitiatePaymentDTO;
 import pay.tante.tz.models.dtos.responses.PaymentTransactionDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
@@ -36,8 +35,6 @@ public class PaymentTransactionService
    * Constants
    */
   private static final String NOT_FOUND = "not found";
-  private static final String SUCCESS = "success";
-  private static final String FAILURE = "failure";
   private static final Logger LOGGER = LoggerFactory.getLogger(PaymentTransactionService.class);
   
   private final PaymentTransactionRepository paymentTransactionRepository;
@@ -146,7 +143,7 @@ public class PaymentTransactionService
         transaction.setStatus(PaymentTransactionStatus.PROCESSING);
         transaction.setMessage(response.message());
         transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-        transaction.setExternalTransactionId(response.transactionId());
+        transaction.setProviderTransactionId(response.transactionId());
         intent.setStatus(PaymentIntentStatus.SENT);
         LOGGER.info("Provider checkout accepted for transaction {}: {}", transaction.getId(), response.transactionId());
       }
@@ -233,14 +230,14 @@ public class PaymentTransactionService
   }
 
   /**
-   * Get payment transaction by external transaction ID
-   * @param externalTransactionId The external transaction ID (account number)
+   * Get payment transaction by provider-assigned transaction ID
+   * @param providerTransactionId The provider-assigned transaction ID
    * @return Payment transaction details
    */
-  public PaymentTransactionDetailsDTO getTransactionByExternalId(String externalTransactionId)
+  public PaymentTransactionDetailsDTO getTransactionByProviderTransactionId(String providerTransactionId)
   {
-    PaymentTransaction transaction= paymentTransactionRepository.findByExternalTransactionId(externalTransactionId)
-      .orElseThrow(() -> new ResourceNotFoundException("Payment transaction with external ID " + externalTransactionId + NOT_FOUND));
+    PaymentTransaction transaction = paymentTransactionRepository.findByProviderTransactionId(providerTransactionId)
+      .orElseThrow(() -> new ResourceNotFoundException("Payment transaction with provider transaction ID " + providerTransactionId + NOT_FOUND));
 
     return PaymentTransactionDetailsDTO.fromEntity(transaction);
   }
@@ -257,67 +254,6 @@ public class PaymentTransactionService
       .stream()
       .map(PaymentTransactionDetailsDTO::fromEntity)
       .toList();
-  }
-
-  /**
-   * Handle callback from AzamPay payment provider
-   * Updates transaction status based on a payment outcome
-   * @param callback The callback request from AzamPay
-   */
-  @Transactional
-  public void handleAzamPayCallback(AzamPayCallbackRequest callback)
-  {
-    try
-    {
-      LOGGER.info("Received AzamPay callback for transaction: {}", callback.transid());
-
-      PaymentTransaction transaction = paymentTransactionRepository.findByExternalTransactionId(callback.transid())
-        .orElseThrow(() -> new ResourceNotFoundException("Transaction " + callback.transid() + " not found"));
-
-      PaymentIntent intent = transaction.getPaymentIntent();
-
-      if (SUCCESS.equalsIgnoreCase(callback.transactionstatus()))
-      {
-        LOGGER.info("Payment successful for transaction {}", callback.transid());
-        transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
-        transaction.setMessage("Payment completed: " + callback.message());
-        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-
-        intent.setStatus(PaymentIntentStatus.PAID);
-        intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-
-        paymentTransactionRepository.save(transaction);
-        paymentIntentRepository.save(intent);
-
-        LOGGER.info("Transaction {} marked as SUCCESSFUL", callback.transid());
-      }
-      else if (FAILURE.equalsIgnoreCase(callback.transactionstatus()))
-      {
-        LOGGER.warn("Payment failed for transaction {}: {}", callback.transid(), callback.message());
-        transaction.setStatus(PaymentTransactionStatus.FAILED);
-        transaction.setFailureReason(callback.message());
-        transaction.setMessage("Payment failed: " + callback.message());
-        transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-
-        paymentTransactionRepository.save(transaction);
-
-        LOGGER.info("Transaction {} marked as FAILED", callback.transid());
-      }
-      else
-      {
-        LOGGER.warn("Unknown transaction status for transaction {}: {}", callback.transid(), callback.transactionstatus());
-        transaction.setMessage("Unknown status: " + callback.transactionstatus());
-        paymentTransactionRepository.save(transaction);
-      }
-    }
-    catch (NumberFormatException e)
-    {
-      LOGGER.error("Invalid transaction ID format in callback: {}", callback.transid(), e);
-    }
-    catch (Exception e)
-    {
-      LOGGER.error("Error handling AzamPay callback for transaction: {}", callback.transid(), e);
-    }
   }
 
   /**
@@ -384,7 +320,7 @@ public class PaymentTransactionService
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setReference("VA-" + account.getId() + "-" + intent.getId());
-    transaction.setExternalTransactionId("VA-" + account.getId() + "-" + intent.getId());
+    transaction.setProviderTransactionId("VA-" + account.getId() + "-" + intent.getId());
     
     paymentTransactionRepository.save(transaction);
     

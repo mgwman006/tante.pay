@@ -25,6 +25,14 @@ payment:
       interval:
         in:
           ms: 60000
+  callback:
+    timeout:
+      in:
+        minutes: 3
+    processing:
+      interval:
+        in:
+          ms: 5000
   provider:
     azampay:
       app:
