@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
 
 public record PaymentIntentDetailsDTO(
   Long id,
-  Long userAccountId,
   TanteService service,
   String serviceReferenceNumber,
   BigDecimal amount,

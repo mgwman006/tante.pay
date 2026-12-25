@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import pay.tante.tz.enums.Currency;
+import pay.tante.tz.enums.VirtualAccountType;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -15,10 +16,9 @@ import java.util.List;
 @NoArgsConstructor
 @Entity
 @Table(name = "virtual_accounts")
-public class VirtualAccount extends BaseEntity {
-  @Column(nullable = false)
-  private Long userAccountId;
-
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "account_type", discriminatorType = DiscriminatorType.STRING, length = 30)
+public abstract class VirtualAccount extends BaseEntity {
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal balance = BigDecimal.ZERO;
 
@@ -31,4 +31,7 @@ public class VirtualAccount extends BaseEntity {
 
   @OneToMany(mappedBy = "virtualAccount", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<VirtualAccountEntry> entries = new ArrayList<>();
+
+  @Transient
+  public abstract VirtualAccountType getAccountType();
 }

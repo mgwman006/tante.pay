@@ -10,11 +10,16 @@ import pay.tante.tz.exceptions.TantePayException;
 import pay.tante.tz.models.dtos.requests.CreateGenericPaymentIntentDTO;
 import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.VirtualAccountDetailsDTO;
+import pay.tante.tz.models.dtos.responses.UserVirtualAccountDetailsDTO;
+import pay.tante.tz.models.dtos.responses.RentalProfileVirtualAccountDetailsDTO;
 import pay.tante.tz.models.entities.VirtualAccount;
+import pay.tante.tz.models.entities.UserVirtualAccount;
+import pay.tante.tz.models.entities.RentalProfileVirtualAccount;
 import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.utilities.Utility;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -27,16 +32,16 @@ public class VirtualAccountService {
   private final VirtualAccountEntryService virtualAccountEntryService;
 
   @Transactional
-  public VirtualAccountDetailsDTO getOrCreateAccount(Long userAccountId)
+  public UserVirtualAccountDetailsDTO getOrCreateUserVirtualAccount(Long userAccountId)
   {
     if (userAccountId == null)
     {
       throw new TantePayException("User ID is required to resolve a virtual account.");
     }
 
-    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
+    UserVirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
       .orElseGet(() -> {
-        VirtualAccount newAccount = new VirtualAccount();
+        UserVirtualAccount newAccount = new UserVirtualAccount();
         newAccount.setUserAccountId(userAccountId);
         newAccount.setBalance(BigDecimal.ZERO);
         return virtualAccountRepository.save(newAccount);
@@ -45,10 +50,37 @@ public class VirtualAccountService {
     return toAccountDetails(account);
   }
 
-  public VirtualAccountDetailsDTO getAccountByUserAccountId(Long userAccountId)
+  @Transactional
+  public RentalProfileVirtualAccountDetailsDTO getOrCreateRentalProfileAccount(Long rentalProfileId)
   {
-    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
+    if (rentalProfileId == null)
+    {
+      throw new TantePayException("Rental profile ID is required to resolve a virtual account.");
+    }
+
+    RentalProfileVirtualAccount account = virtualAccountRepository.findByRentalProfileId(rentalProfileId)
+      .orElseGet(() -> {
+        RentalProfileVirtualAccount newAccount = new RentalProfileVirtualAccount();
+        newAccount.setRentalProfileId(rentalProfileId);
+        newAccount.setBalance(BigDecimal.ZERO);
+        return virtualAccountRepository.save(newAccount);
+      });
+
+    return toAccountDetails(account);
+  }
+
+  public UserVirtualAccountDetailsDTO getAccountByUserAccountId(Long userAccountId)
+  {
+    UserVirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
       .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + NOT_FOUND));
+    return toAccountDetails(account);
+  }
+
+  public RentalProfileVirtualAccountDetailsDTO getAccountByRentalProfileId(Long rentalProfileId)
+  {
+    RentalProfileVirtualAccount account = virtualAccountRepository.findByRentalProfileId(rentalProfileId)
+      .orElseThrow(() -> new ResourceNotFoundException(
+        "Virtual account for rental profile ID " + rentalProfileId + NOT_FOUND));
     return toAccountDetails(account);
   }
 
@@ -62,8 +94,9 @@ public class VirtualAccountService {
     {
       throw new TantePayException("This virtual account is not active.");
     }
+    validateCurrency(account, request);
 
-    CreateGenericPaymentIntentDTO intent = getCreateGenericPaymentIntentDTO(account.getUserAccountId(), request, TanteService.VIRTUAL_ACCOUNT_DEPOSIT);
+    CreateGenericPaymentIntentDTO intent = getCreateGenericPaymentIntentDTO(request, TanteService.VIRTUAL_ACCOUNT_DEPOSIT);
     paymentIntentService.createPaymentIntent(intent);
     return toAccountDetails(account);
   }
@@ -78,21 +111,21 @@ public class VirtualAccountService {
     {
       throw new TantePayException("This virtual account is not active.");
     }
+    validateCurrency(account, request);
 
     if (account.getBalance().compareTo(request.amount()) < 0)
     {
       throw new InsufficientBalanceException("Insufficient virtual account balance. Please top up before proceeding.");
     }
 
-    CreateGenericPaymentIntentDTO intent = getCreateGenericPaymentIntentDTO(account.getUserAccountId(), request, TanteService.VIRTUAL_ACCOUNT_WITHDRAW);
+    CreateGenericPaymentIntentDTO intent = getCreateGenericPaymentIntentDTO(request, TanteService.VIRTUAL_ACCOUNT_WITHDRAW);
     paymentIntentService.createPaymentIntent(intent);
     return toAccountDetails(account);
   }
 
-  private CreateGenericPaymentIntentDTO getCreateGenericPaymentIntentDTO(Long userAccountId, VirtualAccountTransactionDTO request, TanteService service)
+  private CreateGenericPaymentIntentDTO getCreateGenericPaymentIntentDTO(VirtualAccountTransactionDTO request, TanteService service)
   {
     return new CreateGenericPaymentIntentDTO(
-      userAccountId,
       request.amount(),
       request.currency(),
       service,
@@ -126,21 +159,53 @@ public class VirtualAccountService {
       .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + id + NOT_FOUND));
   }
 
-
+  private void validateCurrency(VirtualAccount account, VirtualAccountTransactionDTO request)
+  {
+    if (request.currency() == null || request.currency() != account.getCurrency())
+    {
+      throw new TantePayException("Transaction currency must match the virtual account currency.");
+    }
+  }
 
   private VirtualAccountDetailsDTO toAccountDetails(VirtualAccount account)
   {
-    return new VirtualAccountDetailsDTO(
+    if (account instanceof UserVirtualAccount userAccount)
+    {
+      return toAccountDetails(userAccount);
+    }
+    if (account instanceof RentalProfileVirtualAccount rentalAccount)
+    {
+      return toAccountDetails(rentalAccount);
+    }
+    throw new IllegalStateException("Unsupported virtual account type: " + account.getClass().getName());
+  }
+
+  private UserVirtualAccountDetailsDTO toAccountDetails(UserVirtualAccount account)
+  {
+    return new UserVirtualAccountDetailsDTO(
       account.getId(),
       account.getUserAccountId(),
       account.getBalance(),
       account.getCurrency(),
-      account.isActive()
+      account.isActive(),
+      account.getAccountType()
+    );
+  }
+
+  private RentalProfileVirtualAccountDetailsDTO toAccountDetails(RentalProfileVirtualAccount account)
+  {
+    return new RentalProfileVirtualAccountDetailsDTO(
+      account.getId(),
+      account.getRentalProfileId(),
+      account.getBalance(),
+      account.getCurrency(),
+      account.isActive(),
+      account.getAccountType()
     );
   }
 
   private String generateReference()
   {
-    return "VA-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    return "VA-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
   }
 }
