@@ -41,6 +41,8 @@ payment:
         key: "${AZAM_PAY_ACCESS_KEY}"
         base:
           url: https://sandbox.azampay.co.tz
+        disbursement:
+          url: https://api-disbursement-sandbox.azampay.co.tz
         auth:
           url: https://authenticator-sandbox.azampay.co.tz
         client:

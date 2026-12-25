@@ -93,12 +93,15 @@ public class PaymentTransactionController
   /**
    * Process payment using a virtual account
    * @param serviceReferenceNumber The payment intent service reference number
+   * @param virtualAccountId The virtual account to debit
    * @return Payment transaction details after successful payment
    */
   @PostMapping("/virtual-account/pay/{serviceReferenceNumber}")
-  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> payWithVirtualAccount(@PathVariable String serviceReferenceNumber)
+  public ResponseEntity<ApiResponse<PaymentTransactionDetailsDTO>> payWithVirtualAccount(
+    @PathVariable String serviceReferenceNumber,
+    @RequestParam Long virtualAccountId)
   {
-    PaymentTransactionDetailsDTO response = paymentTransactionService.payWithVirtualAccount(serviceReferenceNumber);
+    PaymentTransactionDetailsDTO response = paymentTransactionService.payWithVirtualAccount(serviceReferenceNumber, virtualAccountId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }

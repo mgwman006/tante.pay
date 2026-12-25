@@ -20,9 +20,6 @@ import java.util.List;
 @Table(name = "payment_intents")
 public class PaymentIntent extends BaseEntity {
 
-  @Column(nullable = false)
-  Long userAccountId;
-
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 100)
   TanteService service = TanteService.INVALID;

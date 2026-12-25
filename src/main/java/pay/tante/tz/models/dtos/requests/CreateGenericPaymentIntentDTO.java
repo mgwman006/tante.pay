@@ -10,9 +10,6 @@ import pay.tante.tz.enums.TanteService;
 import java.math.BigDecimal;
 
 public record CreateGenericPaymentIntentDTO(
-  @NotNull(message = "User Account ID is required")
-  Long userAccountId,
-
   @NotNull(message = "Amount is required")
   @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
   BigDecimal amount,

@@ -98,7 +98,6 @@ public class PaymentIntentService {
     }
 
     PaymentIntent intent = new PaymentIntent();
-    intent.setUserAccountId(request.userAccountId());
     intent.setService(request.service());
     intent.setServiceReferenceNumber(request.serviceReferenceNumber());
     intent.setAmount(request.amount());
@@ -210,7 +209,6 @@ public class PaymentIntentService {
   {
     return new PaymentIntentDetailsDTO(
       intent.getId(),
-      intent.getUserAccountId(),
       intent.getService(),
       intent.getServiceReferenceNumber(),
       intent.getAmount(),

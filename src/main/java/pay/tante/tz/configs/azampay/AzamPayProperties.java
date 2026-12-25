@@ -11,7 +11,7 @@ public record AzamPayProperties(
   {
   }
 
-  public record Api(String key, Url base, Url auth, Client client)
+  public record Api(String key, Url base, Url auth, Url disbursement, Client client)
   {
   }
 

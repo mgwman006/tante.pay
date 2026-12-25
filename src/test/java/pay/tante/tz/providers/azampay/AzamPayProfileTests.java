@@ -32,6 +32,8 @@ class AzamPayProfileTests {
       assertThat(properties.api().client().secret()).isEqualTo("test-secret");
       assertThat(properties.api().base().url()).isEqualTo("https://sandbox.azampay.co.tz");
       assertThat(properties.api().auth().url()).isEqualTo("https://authenticator-sandbox.azampay.co.tz");
+      assertThat(properties.api().disbursement().url())
+        .isEqualTo("https://api-disbursement-sandbox.azampay.co.tz");
     }
   }
 
