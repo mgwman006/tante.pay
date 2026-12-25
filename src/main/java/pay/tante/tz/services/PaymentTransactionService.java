@@ -260,11 +260,17 @@ public class PaymentTransactionService
    * Process payment using virtual account
    * Creates a PaymentTransaction record with SUCCESSFUL status immediately
    * @param serviceReferenceNumber The payment intent service reference number
+   * @param virtualAccountId The virtual account to debit
    * @return Payment intent details after successful payment
    */
   @Transactional
-  public PaymentTransactionDetailsDTO payWithVirtualAccount(String serviceReferenceNumber)
+  public PaymentTransactionDetailsDTO payWithVirtualAccount(String serviceReferenceNumber, Long virtualAccountId)
   {
+    if (virtualAccountId == null)
+    {
+      throw new TantePayException("Virtual account ID is required.");
+    }
+
     PaymentIntent intent = paymentIntentRepository.findByServiceReferenceNumber(serviceReferenceNumber)
       .orElseThrow(() -> new ResourceNotFoundException("Payment intent not found: " + serviceReferenceNumber));
     
@@ -292,9 +298,17 @@ public class PaymentTransactionService
       throw new TantePayException("Payment is already in progress for intent " + serviceReferenceNumber);
     }
     
-    Long userAccountId = intent.getUserAccountId();
-    VirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for user ID " + userAccountId + " not found"));
+    VirtualAccount account = virtualAccountRepository.findByIdForUpdate(virtualAccountId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + virtualAccountId + " not found"));
+
+    if (!account.isActive())
+    {
+      throw new TantePayException("This virtual account is not active.");
+    }
+    if (account.getCurrency() != intent.getCurrency())
+    {
+      throw new TantePayException("Payment currency must match the virtual account currency.");
+    }
 
     // Process virtual account debit (subtract from balance)
     if (account.getBalance().compareTo(intent.getAmount()) < 0)
@@ -304,7 +318,7 @@ public class PaymentTransactionService
     
     account.setBalance(account.getBalance().subtract(intent.getAmount()));
     virtualAccountRepository.save(account);
-    virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.PAYOUT, intent.getAmount(), intent.getId());
+    virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.PAYOUT, intent.getAmount().negate(), intent.getId());
 
     // Update intent as paid
     intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
@@ -316,6 +330,9 @@ public class PaymentTransactionService
     transaction.setPaymentIntent(intent);
     transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
     transaction.setChannel(PaymentTransactionChannel.VIRTUAL_ACCOUNT);
+    transaction.setProvider(PaymentProviderType.VIRTUAL_ACCOUNT);
+    transaction.setAmount(intent.getAmount());
+    transaction.setCurrency(intent.getCurrency());
     transaction.setMessage("Virtual account payment successful");
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
