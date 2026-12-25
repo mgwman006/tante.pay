@@ -7,12 +7,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import pay.tante.tz.models.entities.VirtualAccount;
+import pay.tante.tz.models.entities.UserVirtualAccount;
+import pay.tante.tz.models.entities.RentalProfileVirtualAccount;
 
 import java.util.Optional;
 
 @Repository
 public interface VirtualAccountRepository extends JpaRepository<VirtualAccount, Long> {
-  Optional<VirtualAccount> findByUserAccountId(Long userAccountId);
+  @Query("select va from UserVirtualAccount va where va.userAccountId = :userAccountId")
+  Optional<UserVirtualAccount> findByUserAccountId(@Param("userAccountId") Long userAccountId);
+
+  @Query("select va from RentalProfileVirtualAccount va where va.rentalProfileId = :rentalProfileId")
+  Optional<RentalProfileVirtualAccount> findByRentalProfileId(@Param("rentalProfileId") Long rentalProfileId);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select va from VirtualAccount va where va.id = :id")
