@@ -76,7 +76,7 @@ public class PaymentTransactionService
     transaction.setStatus(PaymentTransactionStatus.PENDING);
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setAccountNumber(paymentDTO.accountNumber());
-    transaction.setReference("EXT-" + paymentDTO.accountNumber() + "-" + intent.getId());
+    transaction.setReference(intent.getServiceReferenceNumber());
     
     // Add transaction to payment-intent's list of transactions
     intent.addPaymentTransaction(transaction);
@@ -127,7 +127,6 @@ public class PaymentTransactionService
     {
       LOGGER.info("Processing {} checkout for transaction {}", transaction.getProvider(), transaction.getId());
       
-      // Create checkout request using accountNumber (external ID) from transaction
       PaymentProviderCheckOutRequest checkoutRequest = new PaymentProviderCheckOutRequest(
         transaction.getAccountNumber(),
         transaction.getAmount(),
@@ -327,6 +326,7 @@ public class PaymentTransactionService
 
     // Create PaymentTransaction record with SUCCESSFUL status for this virtual account payment
     PaymentTransaction transaction = new PaymentTransaction();
+    transaction.setAccountNumber(String.valueOf(account.getId()));
     transaction.setPaymentIntent(intent);
     transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
     transaction.setChannel(PaymentTransactionChannel.VIRTUAL_ACCOUNT);
@@ -336,7 +336,7 @@ public class PaymentTransactionService
     transaction.setMessage("Virtual account payment successful");
     transaction.setInitiatedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
-    transaction.setReference("VA-" + account.getId() + "-" + intent.getId());
+    transaction.setReference(intent.getServiceReferenceNumber());
     transaction.setProviderTransactionId("VA-" + account.getId() + "-" + intent.getId());
     
     paymentTransactionRepository.save(transaction);
