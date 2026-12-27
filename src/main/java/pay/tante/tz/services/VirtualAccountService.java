@@ -1,6 +1,7 @@
 package pay.tante.tz.services;
 
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pay.tante.tz.enums.TanteService;
@@ -135,18 +136,6 @@ public class VirtualAccountService {
     );
   }
 
-  @Transactional
-  public VirtualAccountDetailsDTO credit(Long id, Long paymentIntentId, VirtualAccountTransactionDTO request)
-  {
-    Utility.validateAmount(request.amount());
-
-    VirtualAccount account = lockAccount(id);
-    account.setBalance(account.getBalance().add(request.amount()));
-    account = virtualAccountRepository.save(account);
-    virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), paymentIntentId);
-    return toAccountDetails(account);
-  }
-
   private VirtualAccount findAccountById(Long accountId)
   {
     return virtualAccountRepository.findById(accountId)
@@ -207,5 +196,38 @@ public class VirtualAccountService {
   private String generateReference()
   {
     return "VA-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+  }
+
+  public VirtualAccountDetailsDTO creditRentalProfileVirtualAccount(Long id, Long rentalProfileId, @Valid VirtualAccountTransactionDTO request)
+  {
+    Utility.validateAmount(request.amount());
+    VirtualAccount account = lockAccount(id);
+    if (account instanceof RentalProfileVirtualAccount rentalAccount)
+    {
+      if (!rentalAccount.getRentalProfileId().equals(rentalProfileId))
+      {
+        throw new TantePayException("The provided rental profile ID does not match the virtual account's associated rental profile.");
+      }
+      account.setBalance(account.getBalance().add(request.amount()));
+      account = virtualAccountRepository.save(account);
+      virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null);
+      return toAccountDetails(account);
+    }
+    else
+    {
+      throw new TantePayException("The specified virtual account is not associated with a rental profile.");
+    }
+  }
+
+
+  @Transactional
+  public VirtualAccountDetailsDTO credit(Long id, VirtualAccountTransactionDTO request)
+  {
+    Utility.validateAmount(request.amount());
+    VirtualAccount account = lockAccount(id);
+    account.setBalance(account.getBalance().add(request.amount()));
+    account = virtualAccountRepository.save(account);
+    virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null);
+    return toAccountDetails(account);
   }
 }
