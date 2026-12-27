@@ -23,7 +23,7 @@ public class VirtualAccountEntry extends BaseEntity
   @Column
   private Long paymentIntentId;
 
-  @Column(nullable = false)
+  @Column(nullable = false, unique = true)
   private String reference;
 
   @Column(nullable = false)

@@ -198,7 +198,7 @@ public class VirtualAccountService {
     return "VA-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
   }
 
-  public VirtualAccountDetailsDTO creditRentalProfileVirtualAccount(Long id, Long rentalProfileId, @Valid VirtualAccountTransactionDTO request)
+  public VirtualAccountDetailsDTO creditRentalProfileVirtualAccount(Long id, Long rentalProfileId, @Valid VirtualAccountTransactionDTO request, String reference)
   {
     Utility.validateAmount(request.amount());
     VirtualAccount account = lockAccount(id);
@@ -210,24 +210,12 @@ public class VirtualAccountService {
       }
       account.setBalance(account.getBalance().add(request.amount()));
       account = virtualAccountRepository.save(account);
-      virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null);
+      virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null, reference);
       return toAccountDetails(account);
     }
     else
     {
       throw new TantePayException("The specified virtual account is not associated with a rental profile.");
     }
-  }
-
-
-  @Transactional
-  public VirtualAccountDetailsDTO credit(Long id, VirtualAccountTransactionDTO request)
-  {
-    Utility.validateAmount(request.amount());
-    VirtualAccount account = lockAccount(id);
-    account.setBalance(account.getBalance().add(request.amount()));
-    account = virtualAccountRepository.save(account);
-    virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null);
-    return toAccountDetails(account);
   }
 }

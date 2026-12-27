@@ -89,9 +89,10 @@ public class VirtualAccountController {
   public ResponseEntity<ApiResponse<VirtualAccountDetailsDTO>> creditRentalProfileVirtualAccount(
     @PathVariable Long id,
     @PathVariable Long rentalProfileId,
+    @RequestParam String reference,
     @Valid @RequestBody VirtualAccountTransactionDTO request)
   {
-    VirtualAccountDetailsDTO response = virtualAccountService.creditRentalProfileVirtualAccount(id, rentalProfileId, request);
+    VirtualAccountDetailsDTO response = virtualAccountService.creditRentalProfileVirtualAccount(id, rentalProfileId, request, reference);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
