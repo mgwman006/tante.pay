@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import pay.tante.tz.enums.TanteService;
+import pay.tante.tz.enums.VirtualAccountEntryType;
 import pay.tante.tz.exceptions.InsufficientBalanceException;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
@@ -17,6 +18,7 @@ import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.models.entities.UserVirtualAccount;
 import pay.tante.tz.models.entities.RentalProfileVirtualAccount;
 import pay.tante.tz.repositories.VirtualAccountRepository;
+import pay.tante.tz.repositories.VirtualAccountEntryRepository;
 import pay.tante.tz.utilities.Utility;
 
 import java.math.BigDecimal;
@@ -31,6 +33,7 @@ public class VirtualAccountService {
   private final VirtualAccountRepository virtualAccountRepository;
   private final PaymentIntentService paymentIntentService;
   private final VirtualAccountEntryService virtualAccountEntryService;
+  private final VirtualAccountEntryRepository virtualAccountEntryRepository;
 
   @Transactional
   public UserVirtualAccountDetailsDTO getOrCreateUserVirtualAccount(Long userAccountId)
@@ -198,9 +201,23 @@ public class VirtualAccountService {
     return "VA-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
   }
 
+  @Transactional
   public VirtualAccountDetailsDTO creditRentalProfileVirtualAccount(Long id, Long rentalProfileId, @Valid VirtualAccountTransactionDTO request, String reference)
   {
+    if (reference == null || reference.isBlank())
+    {
+      throw new TantePayException("Credit reference is required.");
+    }
     Utility.validateAmount(request.amount());
+    BigDecimal amount = request.amount().stripTrailingZeros();
+    if (amount.scale() > 2 || amount.precision() - amount.scale() > 10)
+    {
+      throw new TantePayException("Credit amount must fit the account's monetary precision (12 digits, 2 decimal places).");
+    }
+    if (request.type() != VirtualAccountEntryType.CREDIT)
+    {
+      throw new TantePayException("Rental profile credit requires transaction type CREDIT.");
+    }
     VirtualAccount account = lockAccount(id);
     if (account instanceof RentalProfileVirtualAccount rentalAccount)
     {
@@ -208,9 +225,26 @@ public class VirtualAccountService {
       {
         throw new TantePayException("The provided rental profile ID does not match the virtual account's associated rental profile.");
       }
+      if (!account.isActive())
+      {
+        throw new TantePayException("This virtual account is not active.");
+      }
+      validateCurrency(account, request);
+
+      var existingEntry = virtualAccountEntryRepository.findByReference(reference);
+      if (existingEntry.isPresent())
+      {
+        var entry = existingEntry.get();
+        if (entry.getVirtualAccount() == null || !account.getId().equals(entry.getVirtualAccount().getId())
+          || entry.getAmount().compareTo(request.amount()) != 0 || entry.getType() != VirtualAccountEntryType.CREDIT)
+        {
+          throw new TantePayException("Credit reference has already been used for a different transaction.");
+        }
+        return toAccountDetails(account);
+      }
       account.setBalance(account.getBalance().add(request.amount()));
       account = virtualAccountRepository.save(account);
-      virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount(), null, reference);
+      virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.CREDIT, request.amount(), null, reference);
       return toAccountDetails(account);
     }
     else
