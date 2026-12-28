@@ -20,10 +20,10 @@ public class VirtualAccountEntry extends BaseEntity
   @Column(nullable = false, precision = 12, scale = 2)
   private BigDecimal balanceAfter;
 
-  @Column(nullable = false)
+  @Column
   private Long paymentIntentId;
 
-  @Column(nullable = false)
+  @Column(nullable = false, unique = true)
   private String reference;
 
   @Column(nullable = false)

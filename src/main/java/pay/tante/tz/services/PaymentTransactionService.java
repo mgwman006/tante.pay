@@ -317,7 +317,7 @@ public class PaymentTransactionService
     
     account.setBalance(account.getBalance().subtract(intent.getAmount()));
     virtualAccountRepository.save(account);
-    virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.PAYOUT, intent.getAmount().negate(), intent.getId());
+    virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.PAYOUT, intent.getAmount().negate(), intent.getId(), intent.getServiceReferenceNumber());
 
     // Update intent as paid
     intent.setPaidAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
