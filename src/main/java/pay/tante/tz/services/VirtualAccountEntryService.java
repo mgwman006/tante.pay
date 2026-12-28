@@ -21,7 +21,7 @@ public class VirtualAccountEntryService
 
   private final VirtualAccountEntryRepository virtualAccountEntryRepository;
 
-  public void recordEntry(VirtualAccount account, VirtualAccountEntryType type, BigDecimal amount, Long paymentIntentId)
+  public void recordEntry(VirtualAccount account, VirtualAccountEntryType type, BigDecimal amount, Long paymentIntentId, String reference)
   {
     VirtualAccountEntry entry = new VirtualAccountEntry();
     entry.setVirtualAccount(account);
@@ -29,7 +29,7 @@ public class VirtualAccountEntryService
     entry.setAmount(amount);
     entry.setBalanceAfter(account.getBalance());
     entry.setPaymentIntentId(paymentIntentId);
-    entry.setReference("INTENT_" + paymentIntentId);
+    entry.setReference(reference);
     entry.setEntryDate(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
     virtualAccountEntryRepository.save(entry);
   }

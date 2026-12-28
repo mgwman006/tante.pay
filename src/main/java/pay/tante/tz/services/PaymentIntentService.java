@@ -111,29 +111,6 @@ public class PaymentIntentService {
     return toDetails(intent);
   }
 
-  @Transactional
-  public void debit(Long id, Long paymentIntentId, VirtualAccountTransactionDTO request)
-  {
-    Utility.validateAmount(request.amount());
-
-    VirtualAccount account = virtualAccountRepository.findByIdForUpdate(id)
-      .orElseThrow(() -> new ResourceNotFoundException("Virtual account with ID " + id + NOT_FOUND));
-
-    if (!account.isActive())
-    {
-      throw new TantePayException("This virtual account is not active.");
-    }
-
-    if (account.getBalance().compareTo(request.amount()) < 0)
-    {
-      throw new InsufficientBalanceException("Insufficient virtual account balance. Please top up before proceeding.");
-    }
-
-    account.setBalance(account.getBalance().subtract(request.amount()));
-    account = virtualAccountRepository.save(account);
-    virtualAccountEntryService.recordEntry(account, Utility.resolveType(request.type()), request.amount().negate(), paymentIntentId);
-  }
-
   private void notifyCallingService(PaymentIntent intent)
   {
     if (StringUtils.hasText(intent.getCallbackUrl()))
