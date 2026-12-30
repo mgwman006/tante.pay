@@ -208,16 +208,13 @@ public class VirtualAccountService {
     {
       throw new TantePayException("Credit reference is required.");
     }
-    Utility.validateAmount(request.amount());
-    BigDecimal amount = request.amount().stripTrailingZeros();
-    if (amount.scale() > 2 || amount.precision() - amount.scale() > 10)
-    {
-      throw new TantePayException("Credit amount must fit the account's monetary precision (12 digits, 2 decimal places).");
-    }
     if (request.type() != VirtualAccountEntryType.CREDIT)
     {
       throw new TantePayException("Rental profile credit requires transaction type CREDIT.");
     }
+
+    Utility.validateAmount(request.amount());
+
     VirtualAccount account = lockAccount(id);
     if (account instanceof RentalProfileVirtualAccount rentalAccount)
     {
@@ -239,11 +236,12 @@ public class VirtualAccountService {
         {
           throw new TantePayException("A credit entry with the provided reference already exists for this virtual account.");
         }
-        return toAccountDetails(account);
       }
+
       account.setBalance(account.getBalance().add(request.amount()));
       account = virtualAccountRepository.save(account);
       virtualAccountEntryService.recordEntry(account, VirtualAccountEntryType.CREDIT, request.amount(), null, reference);
+
       return toAccountDetails(account);
     }
     else
