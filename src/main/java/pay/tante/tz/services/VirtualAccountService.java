@@ -235,10 +235,9 @@ public class VirtualAccountService {
       if (existingEntry.isPresent())
       {
         var entry = existingEntry.get();
-        if (entry.getVirtualAccount() == null || !account.getId().equals(entry.getVirtualAccount().getId())
-          || entry.getAmount().compareTo(request.amount()) != 0 || entry.getType() != VirtualAccountEntryType.CREDIT)
+        if (account.getId().equals(entry.getVirtualAccount().getId()) && entry.getType() == VirtualAccountEntryType.CREDIT)
         {
-          throw new TantePayException("Credit reference has already been used for a different transaction.");
+          throw new TantePayException("A credit entry with the provided reference already exists for this virtual account.");
         }
         return toAccountDetails(account);
       }
