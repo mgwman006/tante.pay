@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.models.entities.UserVirtualAccount;
 import pay.tante.tz.models.entities.RentalProfileVirtualAccount;
+import pay.tante.tz.models.entities.TenantVirtualAccount;
 
 import java.util.Optional;
 
@@ -19,6 +20,9 @@ public interface VirtualAccountRepository extends JpaRepository<VirtualAccount, 
 
   @Query("select va from RentalProfileVirtualAccount va where va.rentalProfileId = :rentalProfileId")
   Optional<RentalProfileVirtualAccount> findByRentalProfileId(@Param("rentalProfileId") Long rentalProfileId);
+
+  @Query("select va from TenantVirtualAccount va where va.tenantId = :tenantId")
+  Optional<TenantVirtualAccount> findByTenantId(@Param("tenantId") Long tenantId);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select va from VirtualAccount va where va.id = :id")

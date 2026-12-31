@@ -14,9 +14,11 @@ import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.VirtualAccountDetailsDTO;
 import pay.tante.tz.models.dtos.responses.UserVirtualAccountDetailsDTO;
 import pay.tante.tz.models.dtos.responses.RentalProfileVirtualAccountDetailsDTO;
+import pay.tante.tz.models.dtos.responses.TenantVirtualAccountDetailsDTO;
 import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.models.entities.UserVirtualAccount;
 import pay.tante.tz.models.entities.RentalProfileVirtualAccount;
+import pay.tante.tz.models.entities.TenantVirtualAccount;
 import pay.tante.tz.repositories.VirtualAccountRepository;
 import pay.tante.tz.repositories.VirtualAccountEntryRepository;
 import pay.tante.tz.utilities.Utility;
@@ -73,6 +75,25 @@ public class VirtualAccountService {
     return toAccountDetails(account);
   }
 
+  @Transactional
+  public TenantVirtualAccountDetailsDTO getOrCreateTenantAccount(Long tenantId)
+  {
+    if (tenantId == null)
+    {
+      throw new TantePayException("Tenant ID is required to resolve a virtual account.");
+    }
+
+    TenantVirtualAccount account = virtualAccountRepository.findByTenantId(tenantId)
+      .orElseGet(() -> {
+        TenantVirtualAccount newAccount = new TenantVirtualAccount();
+        newAccount.setTenantId(tenantId);
+        newAccount.setBalance(BigDecimal.ZERO);
+        return virtualAccountRepository.save(newAccount);
+      });
+
+    return toAccountDetails(account);
+  }
+
   public UserVirtualAccountDetailsDTO getAccountByUserAccountId(Long userAccountId)
   {
     UserVirtualAccount account = virtualAccountRepository.findByUserAccountId(userAccountId)
@@ -85,6 +106,13 @@ public class VirtualAccountService {
     RentalProfileVirtualAccount account = virtualAccountRepository.findByRentalProfileId(rentalProfileId)
       .orElseThrow(() -> new ResourceNotFoundException(
         "Virtual account for rental profile ID " + rentalProfileId + NOT_FOUND));
+    return toAccountDetails(account);
+  }
+
+  public TenantVirtualAccountDetailsDTO getAccountByTenantId(Long tenantId)
+  {
+    TenantVirtualAccount account = virtualAccountRepository.findByTenantId(tenantId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for tenant ID " + tenantId + NOT_FOUND));
     return toAccountDetails(account);
   }
 
@@ -169,6 +197,10 @@ public class VirtualAccountService {
     {
       return toAccountDetails(rentalAccount);
     }
+    if (account instanceof TenantVirtualAccount tenantAccount)
+    {
+      return toAccountDetails(tenantAccount);
+    }
     throw new IllegalStateException("Unsupported virtual account type: " + account.getClass().getName());
   }
 
@@ -189,6 +221,18 @@ public class VirtualAccountService {
     return new RentalProfileVirtualAccountDetailsDTO(
       account.getId(),
       account.getRentalProfileId(),
+      account.getBalance(),
+      account.getCurrency(),
+      account.isActive(),
+      account.getAccountType()
+    );
+  }
+
+  private TenantVirtualAccountDetailsDTO toAccountDetails(TenantVirtualAccount account)
+  {
+    return new TenantVirtualAccountDetailsDTO(
+      account.getId(),
+      account.getTenantId(),
       account.getBalance(),
       account.getCurrency(),
       account.isActive(),
