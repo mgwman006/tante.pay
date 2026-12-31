@@ -11,6 +11,7 @@ import pay.tante.tz.models.dtos.responses.VirtualAccountDetailsDTO;
 import pay.tante.tz.models.dtos.responses.VirtualAccountEntryDetailsDTO;
 import pay.tante.tz.models.dtos.responses.UserVirtualAccountDetailsDTO;
 import pay.tante.tz.models.dtos.responses.RentalProfileVirtualAccountDetailsDTO;
+import pay.tante.tz.models.dtos.responses.TenantVirtualAccountDetailsDTO;
 import pay.tante.tz.services.VirtualAccountEntryService;
 import pay.tante.tz.services.VirtualAccountService;
 
@@ -53,6 +54,24 @@ public class VirtualAccountController {
     @PathVariable Long rentalProfileId)
   {
     RentalProfileVirtualAccountDetailsDTO response = virtualAccountService.getAccountByRentalProfileId(rentalProfileId);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(response, HttpStatus.OK.value()));
+  }
+
+  @PostMapping("/tenant/{tenantId}")
+  public ResponseEntity<ApiResponse<TenantVirtualAccountDetailsDTO>> createTenantVirtualAccount(
+    @PathVariable Long tenantId)
+  {
+    TenantVirtualAccountDetailsDTO response = virtualAccountService.getOrCreateTenantAccount(tenantId);
+    return ResponseEntity.status(HttpStatus.CREATED)
+      .body(ApiResponse.success(response, HttpStatus.CREATED.value()));
+  }
+
+  @GetMapping("/tenant/{tenantId}")
+  public ResponseEntity<ApiResponse<TenantVirtualAccountDetailsDTO>> getTenantVirtualAccount(
+    @PathVariable Long tenantId)
+  {
+    TenantVirtualAccountDetailsDTO response = virtualAccountService.getAccountByTenantId(tenantId);
     return ResponseEntity.status(HttpStatus.OK)
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
