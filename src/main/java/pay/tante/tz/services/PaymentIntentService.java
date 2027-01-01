@@ -12,14 +12,13 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
-import pay.tante.tz.enums.PaymentIntentStatus;
-import pay.tante.tz.exceptions.InsufficientBalanceException;
+import pay.tante.tz.enums.*;
 import pay.tante.tz.exceptions.ResourceNotFoundException;
 import pay.tante.tz.exceptions.TantePayException;
 import pay.tante.tz.models.dtos.requests.CreateGenericPaymentIntentDTO;
-import pay.tante.tz.models.dtos.requests.VirtualAccountTransactionDTO;
 import pay.tante.tz.models.dtos.responses.PaymentIntentDetailsDTO;
 import pay.tante.tz.models.entities.PaymentIntent;
+import pay.tante.tz.models.entities.PaymentTransaction;
 import pay.tante.tz.models.entities.VirtualAccount;
 import pay.tante.tz.repositories.PaymentIntentRepository;
 import pay.tante.tz.repositories.VirtualAccountRepository;
@@ -204,4 +203,56 @@ public class PaymentIntentService {
   {
     return tantePayUiBaseUrl + "/"+  serviceReferenceNumber+"/checkout";
   }
+
+  public void refund(String serviceReferenceNumber, Long tenantId, String reason)
+  {
+    PaymentIntent intent = findIntentByServiceReferenceNumber(serviceReferenceNumber);
+
+    if (intent.getStatus() != PaymentIntentStatus.PAID)
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " is not paid and cannot be refunded.");
+    }
+
+    if (intent.getStatus() == PaymentIntentStatus.REFUNDED)
+    {
+      throw new TantePayException("Payment intent " + serviceReferenceNumber + " has already been refunded.");
+    }
+
+    VirtualAccount virtualAccount = virtualAccountRepository.findByTenantId(tenantId)
+      .orElseThrow(() -> new ResourceNotFoundException("Virtual account for tenant " + tenantId + NOT_FOUND));
+
+
+    // Add the amount to the virtual account
+    virtualAccount.setBalance(virtualAccount.getBalance().add(intent.getAmount()));
+    virtualAccountRepository.save(virtualAccount);
+
+    // Record the refund entry
+    virtualAccountEntryService.recordEntry(
+      virtualAccount,
+      VirtualAccountEntryType.CREDIT,
+      intent.getAmount(),
+      intent.getId(),
+      reason
+    );
+
+    PaymentTransaction transaction = new PaymentTransaction();
+    transaction.setReference("REFUND-" + intent.getServiceReferenceNumber());
+    transaction.setProviderTransactionId("REFUND-" + intent.getServiceReferenceNumber());
+    transaction.setProvider(PaymentProviderType.VIRTUAL_ACCOUNT);
+    transaction.setChannel(PaymentTransactionChannel.VIRTUAL_ACCOUNT);
+    transaction.setAmount(intent.getAmount());
+    transaction.setPaymentIntent(intent);
+    transaction.setAmount(intent.getAmount());
+    transaction.setCurrency(intent.getCurrency());
+    transaction.setStatus(PaymentTransactionStatus.SUCCESSFUL);
+    transaction.setMessage("Refund processed: " + reason);
+    transaction.setProcessedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+
+    intent.addPaymentTransaction(transaction);
+    intent.setStatus(PaymentIntentStatus.REFUNDED);
+    intent.setRefundedAt(LocalDateTime.now(ZoneId.of(Utility.UTC_TIMEZONE)));
+    paymentIntentRepository.save(intent);
+  }
+
+
 }

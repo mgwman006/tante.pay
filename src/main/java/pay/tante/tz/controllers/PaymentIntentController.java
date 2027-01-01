@@ -34,4 +34,12 @@ public class PaymentIntentController {
       .body(ApiResponse.success(response, HttpStatus.OK.value()));
   }
 
+  @PatchMapping("/{serviceReferenceNumber}/refund/tenant/{tenantId}")
+  public ResponseEntity<ApiResponse<Void>> requestRefund(@PathVariable String serviceReferenceNumber, @PathVariable Long tenantId, @RequestParam String reason)
+  {
+    paymentIntentService.refund(serviceReferenceNumber, tenantId, reason);
+    return ResponseEntity.status(HttpStatus.OK)
+      .body(ApiResponse.success(null, HttpStatus.OK.value()));
+  }
+
 }
